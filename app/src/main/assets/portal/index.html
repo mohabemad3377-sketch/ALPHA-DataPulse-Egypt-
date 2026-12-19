@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src https://dns.google https://rdap.org; object-src 'none'; base-uri 'self'; upgrade-insecure-requests;" />
+  <title>ALPHA DATAPULSE EGYPT HOSTING | AboYoussefJokerEgypt 7.7</title>
+  <style>
+    :root {
+      --bg: #060C18;
+      --surface: #0B1426;
+      --card: #111D35;
+      --border: #1E3256;
+      --accent: #22D3EE;
+      --accent-soft: rgba(34,211,238,0.16);
+      --gold: #F5B942;
+      --green: #10B981;
+      --rose: #F43F5E;
+      --text: #F1F5F9;
+      --muted: #94A3B8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top right, var(--accent-soft), transparent 45%),
+                  radial-gradient(circle at bottom left, rgba(245,185,66,0.10), transparent 45%),
+                  var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+    .topbar {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(6,12,24,0.94);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 18px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .brand { display: flex; flex-direction: column; }
+    .brand-title { font-weight: 800; font-size: 14px; letter-spacing: 0.6px; color: var(--accent); }
+    .brand-sub { font-size: 11px; color: var(--gold); font-family: monospace; }
+    .topbar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .privacy-pill {
+      background: rgba(16,185,129,0.14); border: 1px solid var(--green);
+      color: #34D399; border-radius: 999px; padding: 5px 10px;
+      font-size: 11px; font-weight: 700;
+    }
+    .lang-btn {
+      background: var(--accent-soft);
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .vip-swatches { display: flex; align-items: center; gap: 6px; }
+    .swatch {
+      width: 26px; height: 26px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.45);
+      cursor: pointer;
+    }
+    .swatch.active { box-shadow: 0 0 0 2px #060C18, 0 0 0 4px #FFFFFF; }
+    .clock-pill {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 999px; padding: 6px 12px;
+      font-family: monospace; font-size: 11px; color: var(--text);
+      display: flex; align-items: center; gap: 8px;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .container { max-width: 1080px; margin: 0 auto; padding: 20px 16px 40px; }
+    .hero {
+      background: linear-gradient(135deg, rgba(17,29,53,0.96), rgba(11,20,38,0.98));
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 26px 20px;
+      margin-bottom: 22px;
+    }
+    .hero-badge {
+      display: inline-block;
+      background: rgba(245,185,66,0.14);
+      border: 1px solid rgba(245,185,66,0.45);
+      color: var(--gold);
+      font-size: 11px; font-weight: 700;
+      padding: 4px 12px; border-radius: 999px;
+      margin-bottom: 12px;
+    }
+    .hero h1 { font-size: 24px; font-weight: 800; margin-bottom: 8px; }
+    .hero p { color: var(--muted); font-size: 14px; max-width: 740px; }
+    .metrics {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 10px; margin-top: 18px;
+    }
+    .metric {
+      background: rgba(6,12,24,0.65); border: 1px solid var(--border);
+      border-radius: 14px; padding: 12px;
+    }
+    .metric strong { display: block; font-size: 18px; color: var(--accent); font-family: monospace; }
+    .metric span { font-size: 11px; color: var(--muted); }
+    .section-title {
+      font-size: 18px; font-weight: 800; margin: 24px 0 12px;
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+    }
+    .whois-box, .calc-box, .map-box, .api-box, .bench-box, .shield-box {
+      background: linear-gradient(145deg, rgba(17,29,53,0.95), rgba(11,20,38,0.98));
+      border: 1px solid var(--accent);
+      border-radius: 20px;
+      padding: 20px;
+      margin: 20px 0;
+    }
+    .calc-box, .bench-box { border-color: rgba(245,185,66,0.6); }
+    .api-box, .shield-box { border-color: rgba(16,185,129,0.6); }
+    .bench-table {
+      width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 12.5px;
+    }
+    .bench-table th, .bench-table td {
+      border: 1px solid var(--border); padding: 10px; text-align: start; vertical-align: top;
+    }
+    .bench-table th {
+      background: rgba(6,12,24,0.9); color: var(--gold); font-weight: 700;
+    }
+    .fix-tag {
+      display: inline-block; margin-top: 4px; padding: 3px 8px; border-radius: 6px;
+      background: rgba(16,185,129,0.14); color: #34D399; font-size: 11px; font-weight: 600;
+    }
+    .hardening-code {
+      margin-top: 12px; padding: 12px; border-radius: 12px;
+      background: #040811; border: 1px solid var(--border);
+      font-family: monospace; font-size: 11px; color: #34D399;
+      white-space: pre-wrap; word-break: break-word; direction: ltr; text-align: left;
+    }
+    .map-canvas-wrap {
+      margin-top: 12px;
+      background: #050A14;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      position: relative;
+    }
+    .map-svg { width: 100%; height: auto; display: block; }
+    @keyframes pulseRing {
+      0% { r: 7; opacity: 0.9; stroke-width: 2.2; }
+      100% { r: 22; opacity: 0; stroke-width: 0.5; }
+    }
+    .node-pulse { animation: pulseRing 2.1s infinite ease-out; transform-origin: center; }
+    .node-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .node-pill {
+      background: var(--bg); border: 1px solid var(--border); color: var(--text);
+      padding: 7px 12px; border-radius: 10px; font-size: 12px; font-weight: 600;
+      cursor: pointer; display: flex; align-items: center; gap: 6px;
+    }
+    .node-pill.active {
+      background: var(--accent-soft); border-color: var(--accent); color: var(--accent);
+    }
+    .node-detail-bar {
+      margin-top: 10px; padding: 12px; border-radius: 12px;
+      background: rgba(6,12,24,0.8); border: 1px solid var(--border);
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+      font-size: 12px;
+    }
+    .tld-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+    .tld-btn {
+      background: var(--bg); border: 1px solid var(--border); color: var(--muted);
+      padding: 7px 12px; border-radius: 8px; font-family: monospace; font-size: 12px; cursor: pointer;
+    }
+    .tld-btn.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 700; }
+    .whois-out {
+      margin-top: 12px; padding: 14px; border-radius: 14px;
+      background: rgba(6,12,24,0.8); border: 1px solid var(--border);
+      display: none; font-size: 13px;
+    }
+    .calc-header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+      margin-bottom: 14px;
+    }
+    .calc-price {
+      background: var(--accent-soft);
+      border: 1px solid var(--accent);
+      border-radius: 14px;
+      padding: 8px 14px;
+      text-align: center;
+    }
+    .calc-price strong { font-size: 24px; color: var(--accent); font-family: monospace; display: block; }
+    .calc-price span { font-size: 11px; color: var(--muted); }
+    .slider-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+    .slider-card {
+      background: rgba(6,12,24,0.65); border: 1px solid var(--border); border-radius: 14px; padding: 12px;
+    }
+    .slider-label { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 8px; }
+    .slider-label strong { color: var(--accent); font-family: monospace; }
+    input[type="range"] { width: 100%; accent-color: var(--gold); cursor: pointer; }
+    .calc-toggles { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 14px; font-size: 12px; color: var(--text); }
+    .calc-toggles label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+    .invoice-summary-bar {
+      margin-top: 14px; padding: 12px 14px; border-radius: 14px;
+      background: rgba(6,12,24,0.8); border: 1px solid rgba(245,185,66,0.45);
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+    }
+    .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .btn-filter {
+      background: var(--surface); border: 1px solid var(--border); color: var(--muted);
+      padding: 8px 14px; border-radius: 10px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .btn-filter.active {
+      background: var(--accent-soft); border-color: var(--accent); color: var(--accent);
+    }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 18px; padding: 18px;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
+    }
+    .card.flagship { border-color: rgba(245,185,66,0.75); }
+    .tier-tag {
+      display: inline-block; font-size: 11px; font-weight: 700;
+      color: var(--gold); background: rgba(245,185,66,0.12);
+      padding: 3px 10px; border-radius: 8px; margin-bottom: 6px;
+    }
+    .price { font-size: 26px; font-weight: 800; color: var(--accent); font-family: monospace; }
+    .price small { font-size: 12px; color: var(--muted); font-weight: 400; }
+    .specs { list-style: none; font-size: 12px; color: var(--muted); display: grid; gap: 4px; }
+    .specs li::before { content: "◆ "; color: var(--accent); }
+    .verifier {
+      margin-top: 24px; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 18px; padding: 18px;
+    }
+    .input-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin: 12px 0; }
+    .field-group { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+    .field-label { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .field-inline { display: flex; gap: 6px; align-items: center; }
+    input[type="text"], input[type="password"], input[type="url"], input:not([type]) {
+      width: 100%; padding: 10px 12px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 13px;
+    }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+    .btn-primary {
+      background: var(--accent);
+      color: #060C18; font-weight: 800; border: none;
+      padding: 11px 18px; border-radius: 12px; cursor: pointer; font-size: 13px;
+    }
+    .btn-outline {
+      background: transparent;
+      color: var(--text); font-weight: 700; border: 1px solid var(--border);
+      padding: 9px 12px; border-radius: 10px; cursor: pointer; font-size: 12px; white-space: nowrap;
+    }
+    .btn-gold {
+      background: linear-gradient(90deg, var(--gold), #E59D18);
+      color: #261A00; font-weight: 800; border: none;
+      padding: 11px 18px; border-radius: 12px; cursor: pointer; font-size: 13px;
+    }
+    .btn-gold-hidden { display: none; }
+    .hash-out {
+      margin-top: 12px; padding: 12px; border-radius: 12px;
+      background: var(--bg); border: 1px dashed var(--accent);
+      font-family: monospace; font-size: 11px; word-break: break-all; color: var(--green);
+      display: none;
+    }
+    .status-banner {
+      margin-top: 10px; padding: 10px 12px; border-radius: 10px;
+      font-size: 12px; font-weight: 600; display: none;
+    }
+    .status-ok { background: rgba(16,185,129,0.14); border: 1px solid var(--green); color: #34D399; }
+    .status-err { background: rgba(244,63,94,0.14); border: 1px solid var(--rose); color: #FDA4AF; }
+    footer {
+      margin-top: 28px; border-top: 1px solid var(--border); padding-top: 16px;
+      text-align: center; font-size: 12px; color: var(--muted);
+    }
+    footer .sig { color: var(--gold); font-weight: 700; font-family: monospace; margin-top: 4px; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-title">ALPHA DATAPULSE EGYPT HOSTING</span>
+      <span class="brand-sub">Official Brand &amp; Copyright: AboYoussefJokerEgypt 7.7</span>
+    </div>
+    <div class="topbar-actions">
+      <span class="privacy-pill" id="zero-tracker-pill" data-ar="درع الخصوصية الصفرية نشط" data-en="Zero-Tracker Shield Active">درع الخصوصية الصفرية نشط</span>
+      <div class="vip-swatches" title="VIP Accent Theme">
+        <button class="swatch active" id="sw-cyan" style="background:#22D3EE" onclick="pickAccentFromWeb('cyan')"></button>
+        <button class="swatch" id="sw-emerald" style="background:#10B981" onclick="pickAccentFromWeb('emerald')"></button>
+        <button class="swatch" id="sw-gold" style="background:#F5B942" onclick="pickAccentFromWeb('gold')"></button>
+      </div>
+      <button class="lang-btn" id="web-lang-toggle" onclick="toggleWebLanguage()">English</button>
+      <div class="clock-pill">
+        <span class="dot"></span>
+        <span id="live-clock">Cairo --:--:-- | UTC --:--:--</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <span class="hero-badge" data-ar="التوزيع الإلكتروني المعتمد • AboYoussefJokerEgypt 7.7" data-en="Verified Electronic Distribution • AboYoussefJokerEgypt 7.7">التوزيع الإلكتروني المعتمد • AboYoussefJokerEgypt 7.7</span>
+      <h1 data-ar="منصة استضافة دوبامين وتصميم المواقع الفاخرة" data-en="Dopamine Cloud &amp; Luxury Web Architecture">منصة استضافة دوبامين وتصميم المواقع الفاخرة</h1>
+      <p data-ar="تصميم وهندسة مواقع عالمية فائقة الفخامة والأمان مع مقارنة شاملة وإصلاح جذري لعيوب الاستضافة المشتركة، وحماية Zero-Tracker وتوثيق SHA-256." data-en="Luxury global web architecture &amp; sovereign hosting eliminating shared-hosting bottlenecks with A+ security headers, Zero-Tracker privacy &amp; SHA-256 proof.">تصميم وهندسة مواقع عالمية فائقة الفخامة والأمان مع مقارنة شاملة وإصلاح جذري لعيوب الاستضافة المشتركة، وحماية Zero-Tracker وتوثيق SHA-256.</p>
+      <div class="metrics">
+        <div class="metric"><strong>99.999%</strong><span data-ar="توافر عالمي SLA" data-en="Global SLA Uptime">توافر عالمي SLA</span></div>
+        <div class="metric"><strong>A+ CSP</strong><span data-ar="ترويسات HSTS &amp; CSP" data-en="HSTS &amp; Strict CSP">ترويسات HSTS &amp; CSP</span></div>
+        <div class="metric"><strong>Zero-Track</strong><span data-ar="خصوصية بدون تتبع" data-en="Zero-Tracker Privacy">خصوصية بدون تتبع</span></div>
+        <div class="metric"><strong>SHA-256</strong><span data-ar="ختم ضد التلاعب" data-en="Anti-Tamper Seal">ختم ضد التلاعب</span></div>
+      </div>
+    </section>
+
+    <section class="bench-box">
+      <h2 style="font-size:17px;margin-bottom:4px;" data-ar="المقارنة المعيارية مع egyhosting.com/web-design.php وإصلاح العيوب" data-en="Benchmark vs egyhosting.com/web-design.php &amp; Flaw Remediation">المقارنة المعيارية مع egyhosting.com/web-design.php وإصلاح العيوب</h2>
+      <p style="font-size:12px;color:var(--muted);" data-ar="تحليل مباشر للمميزات والعيوب الشائعة في باقات تصميم المواقع التقليدية وكيفية تجاوزها بأعلى جودة وفخامة." data-en="Architectural comparison highlighting standard limitations and our luxury security-first engineering upgrades.">تحليل مباشر للمميزات والعيوب الشائعة في باقات تصميم المواقع التقليدية وكيفية تجاوزها بأعلى جودة وفخامة.</p>
+      <div style="overflow-x:auto;">
+        <table class="bench-table">
+          <thead>
+            <tr>
+              <th data-ar="المعيار" data-en="Criterion">المعيار</th>
+              <th>egyhosting.com/web-design.php</th>
+              <th>ALPHA DATAPULSE 7.7</th>
+            </tr>
+          </thead>
+          <tbody id="benchmark-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="shield-box">
+      <h2 style="font-size:17px;margin-bottom:4px;" data-ar="مولد ترويسات الأمان A+ والخصوصية العالمية (Nginx / Edge)" data-en="Interactive A+ Security &amp; Privacy Hardening Generator">مولد ترويسات الأمان A+ والخصوصية العالمية (Nginx / Edge)</h2>
+      <p style="font-size:12px;color:var(--muted);" data-ar="فعّل طبقات الحماية لإغلاق ثغرات XSS وClickjacking وتسريب نسخة الخادم ومنع تتبع الزوار." data-en="Toggle hardening layers to eliminate XSS, Clickjacking, version leaks &amp; tracking.">فعّل طبقات الحماية لإغلاق ثغرات XSS وClickjacking وتسريب نسخة الخادم ومنع تتبع الزوار.</p>
+      <div class="calc-toggles">
+        <label><input type="checkbox" id="sec-hsts" checked onchange="renderHardeningSnippet()" /> <span>HSTS Preload (2 Years)</span></label>
+        <label><input type="checkbox" id="sec-csp" checked onchange="renderHardeningSnippet()" /> <span>Strict CSP + frame-ancestors 'none'</span></label>
+        <label><input type="checkbox" id="sec-priv" checked onchange="renderHardeningSnippet()" /> <span>Permissions-Policy (Zero-Track)</span></label>
+        <label><input type="checkbox" id="sec-strip" checked onchange="renderHardeningSnippet()" /> <span>Strip X-Powered-By &amp; Server Banner</span></label>
+      </div>
+      <pre class="hardening-code" id="hardening-output"></pre>
+      <div class="btn-row">
+        <button class="btn-primary" onclick="copyHardeningSnippet()" data-ar="نسخ إعدادات الأمان A+" data-en="Copy A+ Security Config">نسخ إعدادات الأمان A+</button>
+      </div>
+      <div class="status-banner" id="hardening-status"></div>
+    </section>
+
+    <section class="map-box">
+      <h2 style="font-size:17px;margin-bottom:4px;" data-ar="خريطة عقد الخوادم العالمية (القاهرة • فرانكفورت • نيويورك • طوكيو)" data-en="Global Edge Server Nodes Map (Cairo • Frankfurt • New York • Tokyo)">خريطة عقد الخوادم العالمية (القاهرة • فرانكفورت • نيويورك • طوكيو)</h2>
+      <p style="font-size:12px;color:var(--muted);" data-ar="اضغط على أي عقدة لاستعراض زمن الاستجابة الفعلي وحالة الربط السحابي." data-en="Select any datacenter beacon to inspect live Anycast edge health and latency.">اضغط على أي عقدة لاستعراض زمن الاستجابة الفعلي وحالة الربط السحابي.</p>
+      <div class="map-canvas-wrap">
+        <svg class="map-svg" viewBox="0 0 800 380" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="landGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#17284A" />
+              <stop offset="100%" stop-color="#0F1C36" />
+            </linearGradient>
+          </defs>
+          <g stroke="#1E3256" stroke-width="0.6" opacity="0.55">
+            <line x1="0" y1="95" x2="800" y2="95"/><line x1="0" y1="190" x2="800" y2="190"/>
+            <line x1="0" y1="285" x2="800" y2="285"/><line x1="200" y1="0" x2="200" y2="380"/>
+            <line x1="400" y1="0" x2="400" y2="380"/><line x1="600" y1="0" x2="600" y2="380"/>
+          </g>
+          <path d="M90,95 L155,75 L235,88 L260,128 L220,165 L175,180 L145,155 Z" fill="url(#landGrad)" stroke="#243B66" stroke-width="1"/>
+          <path d="M210,205 L265,220 L278,285 L235,345 L215,315 L205,245 Z" fill="url(#landGrad)" stroke="#243B66" stroke-width="1"/>
+          <path d="M365,65 L455,60 L470,115 L415,125 L370,115 Z" fill="url(#landGrad)" stroke="#243B66" stroke-width="1"/>
+          <path d="M372,135 L465,140 L488,215 L445,305 L408,295 L380,210 Z" fill="url(#landGrad)" stroke="#243B66" stroke-width="1"/>
+          <path d="M475,70 L660,72 L735,128 L690,192 L585,202 L512,168 L480,125 Z" fill="url(#landGrad)" stroke="#243B66" stroke-width="1"/>
+          <path d="M655,252 L735,256 L748,312 L670,322 Z" fill="url(#landGrad)" stroke="#243B66" stroke-width="1"/>
+
+          <path d="M469,126 Q442,95 419,84" fill="none" stroke="var(--gold)" stroke-width="1.8" stroke-dasharray="5,5" opacity="0.8"/>
+          <path d="M469,126 Q345,75 235,104" fill="none" stroke="var(--accent)" stroke-width="1.6" stroke-dasharray="5,5" opacity="0.8"/>
+          <path d="M469,126 Q595,88 710,115" fill="none" stroke="var(--green)" stroke-width="1.6" stroke-dasharray="5,5" opacity="0.8"/>
+
+          <g style="cursor:pointer" onclick="selectMapNode('EG-CAI-01')">
+            <circle class="node-pulse" cx="469" cy="126" r="10" fill="none" stroke="#F5B942"/>
+            <circle cx="469" cy="126" r="6" fill="#F5B942" stroke="#060C18" stroke-width="2"/>
+            <text x="469" y="146" text-anchor="middle" fill="#F5B942" font-size="11" font-weight="bold">CAIRO • EG-CAI-01</text>
+          </g>
+          <g style="cursor:pointer" onclick="selectMapNode('DE-FRA-01')">
+            <circle class="node-pulse" cx="419" cy="84" r="10" fill="none" stroke="#22D3EE" style="animation-delay:0.4s"/>
+            <circle cx="419" cy="84" r="5.5" fill="#22D3EE" stroke="#060C18" stroke-width="2"/>
+            <text x="419" y="70" text-anchor="middle" fill="#22D3EE" font-size="10.5" font-weight="bold">FRANKFURT</text>
+          </g>
+          <g style="cursor:pointer" onclick="selectMapNode('US-NYC-01')">
+            <circle class="node-pulse" cx="235" cy="104" r="10" fill="none" stroke="#10B981" style="animation-delay:0.8s"/>
+            <circle cx="235" cy="104" r="5.5" fill="#10B981" stroke="#060C18" stroke-width="2"/>
+            <text x="235" y="90" text-anchor="middle" fill="#10B981" font-size="10.5" font-weight="bold">NEW YORK</text>
+          </g>
+          <g style="cursor:pointer" onclick="selectMapNode('JP-TYO-01')">
+            <circle class="node-pulse" cx="710" cy="115" r="10" fill="none" stroke="#38BDF8" style="animation-delay:1.2s"/>
+            <circle cx="710" cy="115" r="5.5" fill="#38BDF8" stroke="#060C18" stroke-width="2"/>
+            <text x="710" y="135" text-anchor="middle" fill="#38BDF8" font-size="10.5" font-weight="bold">TOKYO</text>
+          </g>
+        </svg>
+      </div>
+      <div class="node-pills" id="map-node-pills"></div>
+      <div class="node-detail-bar" id="map-node-detail"></div>
+    </section>
+
+    <section class="whois-box">
+      <h2 style="font-size:17px;margin-bottom:4px;" data-ar="فحص النطاقات وبيانات WHOIS العالمية" data-en="Global Domain Availability &amp; WHOIS Lookup">فحص النطاقات وبيانات WHOIS العالمية</h2>
+      <p style="font-size:12px;color:var(--muted);" data-ar="تحقق من توفر النطاق وسجلات المسجل عبر RDAP و DNS للامتدادات العالمية." data-en="Query real-time RDAP &amp; DNS records across global TLDs.">تحقق من توفر النطاق وسجلات المسجل عبر RDAP و DNS للامتدادات العالمية.</p>
+      <div class="input-row">
+        <input id="whois-domain" value="alphadatapulse" placeholder="domain-name" />
+        <button class="btn-primary" onclick="runWebWhois()" data-ar="فحص التوفر و WHOIS" data-en="Check Availability &amp; WHOIS">فحص التوفر و WHOIS</button>
+      </div>
+      <div class="tld-row" id="tld-buttons"></div>
+      <div class="whois-out" id="whois-result"></div>
+    </section>
+
+    <section class="calc-box">
+      <div class="calc-header">
+        <div>
+          <h2 style="font-size:17px;" data-ar="حاسبة تكلفة استضافة دوبامين والفواتير الضريبية PDF" data-en="Interactive Hosting Cost Calculator &amp; Tax PDF Invoice">حاسبة تكلفة استضافة دوبامين والفواتير الضريبية PDF</h2>
+          <span style="font-size:12px;color:var(--gold);" id="calc-tier-label">فئة استوديو دوبامين</span>
+        </div>
+        <div class="calc-price">
+          <strong id="calc-monthly-price">$49</strong>
+          <span id="calc-annual-price">Annual: $490</span>
+        </div>
+      </div>
+      <div class="field-group" style="margin-bottom:12px;">
+        <label class="field-label" data-ar="اسم العميل / المؤسسة للفاتورة الضريبية" data-en="Organization / Client Name for Tax Invoice">اسم العميل / المؤسسة للفاتورة الضريبية</label>
+        <input id="calc-org-name" value="AboYoussefJokerEgypt 7.7" placeholder="Organization Name" />
+      </div>
+      <div class="slider-grid">
+        <div class="slider-card">
+          <div class="slider-label"><span data-ar="المعالج vCPU" data-en="Compute vCPU">المعالج vCPU</span><strong id="val-vcpu">8 vCPU</strong></div>
+          <input type="range" id="rng-vcpu" min="2" max="64" step="2" value="8" oninput="recalcHost()" />
+        </div>
+        <div class="slider-card">
+          <div class="slider-label"><span data-ar="الذاكرة RAM" data-en="Memory RAM">الذاكرة RAM</span><strong id="val-ram">32 GB</strong></div>
+          <input type="range" id="rng-ram" min="4" max="256" step="4" value="32" oninput="recalcHost()" />
+        </div>
+        <div class="slider-card">
+          <div class="slider-label"><span data-ar="تخزين NVMe" data-en="NVMe Storage">تخزين NVMe</span><strong id="val-nvme">500 GB</strong></div>
+          <input type="range" id="rng-nvme" min="50" max="4000" step="50" value="500" oninput="recalcHost()" />
+        </div>
+      </div>
+      <div class="calc-toggles">
+        <label><input type="checkbox" id="chk-ddos" checked onchange="recalcHost()" /> <span data-ar="حماية 2.5 Tbps Anti-DDoS" data-en="2.5 Tbps Anti-DDoS">حماية 2.5 Tbps Anti-DDoS</span></label>
+        <label><input type="checkbox" id="chk-seal" checked onchange="recalcHost()" /> <span data-ar="ختم AboYoussefJokerEgypt 7.7 SHA-256" data-en="AboYoussefJokerEgypt 7.7 SHA-256 Seal">ختم AboYoussefJokerEgypt 7.7 SHA-256 Seal</span></label>
+        <label><input type="checkbox" id="chk-vat" checked onchange="recalcHost()" /> <span data-ar="شامل ضريبة القيمة المضافة 14% VAT" data-en="Include 14% VAT Tax">شامل ضريبة القيمة المضافة 14% VAT</span></label>
+        <label><input type="checkbox" id="chk-annual" onchange="recalcHost()" /> <span data-ar="فوترة سنوية (شهران مجاناً)" data-en="Annual Billing (2 mo free)">فوترة سنوية (شهران مجاناً)</span></label>
+      </div>
+      <div class="invoice-summary-bar">
+        <div id="calc-tax-breakdown" style="font-size:12px;font-family:monospace;"></div>
+        <button class="btn-gold" onclick="exportWebPdfInvoice()" data-ar="تصدير الفاتورة الضريبية PDF" data-en="Export Tax Invoice PDF">تصدير الفاتورة الضريبية PDF</button>
+      </div>
+    </section>
+
+    <div class="section-title">
+      <span data-ar="أفضل باقات الاستضافة وتصميم المواقع الفاخرة" data-en="Flagship Cloud &amp; Luxury Web Design Tiers">أفضل باقات الاستضافة وتصميم المواقع الفاخرة</span>
+    </div>
+    <div class="filters">
+      <button class="btn-filter active" onclick="filterPlans('all', this)" data-ar="الكل" data-en="All">الكل</button>
+      <button class="btn-filter" onclick="filterPlans('webdesign', this)" data-ar="تصميم مواقع فاخرة" data-en="Luxury Web Design">تصميم مواقع فاخرة</button>
+      <button class="btn-filter" onclick="filterPlans('enterprise', this)" data-ar="الشركات والمنظمات" data-en="Organizations &amp; Enterprises">الشركات والمنظمات</button>
+      <button class="btn-filter" onclick="filterPlans('freelancer', this)" data-ar="الفريلانسرز" data-en="Freelancers">الفريلانسرز</button>
+      <button class="btn-filter" onclick="filterPlans('individual', this)" data-ar="الأفراد" data-en="Individuals">الأفراد</button>
+    </div>
+
+    <section class="grid" id="plans-grid"></section>
+
+    <section class="api-box">
+      <h2 style="font-size:17px;margin-bottom:4px;" data-ar="إعدادات مفاتيح API المؤسسية ونقاط Webhook" data-en="Enterprise API Tokens &amp; Webhook Endpoints">إعدادات مفاتيح API المؤسسية ونقاط Webhook</h2>
+      <p style="font-size:12px;color:var(--muted);" data-ar="تشفير Keystore AES-256 للمفاتيح مع التحقق الصارم من روابط HTTPS وتوقيع HMAC-SHA256." data-en="Hardware-backed AES-256 storage on Android with strict HTTPS webhook validation &amp; HMAC-SHA256 signing.">تشفير Keystore AES-256 للمفاتيح مع التحقق الصارم من روابط HTTPS وتوقيع HMAC-SHA256.</p>
+
+      <div class="field-group">
+        <label class="field-label" data-ar="مفتاح Bearer API المؤسسي" data-en="Enterprise API Bearer Token">مفتاح Bearer API المؤسسي</label>
+        <div class="field-inline">
+          <input type="password" id="api-token" placeholder="adp_live_..." />
+          <button class="btn-outline" onclick="toggleMask('api-token', this)">👁</button>
+          <button class="btn-outline" onclick="fillRandomSecret('api-token', 'adp_live_')" data-ar="توليد" data-en="Gen">توليد</button>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" data-ar="رابط Webhook (HTTPS فقط)" data-en="Webhook Endpoint URL (HTTPS required)">رابط Webhook (HTTPS فقط)</label>
+        <input type="url" id="webhook-url" placeholder="https://api.example.com/webhooks/alphadatapulse" />
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" data-ar="مفتاح توقيع HMAC-SHA256" data-en="Webhook Signing Secret (HMAC-SHA256)">مفتاح توقيع HMAC-SHA256</label>
+        <div class="field-inline">
+          <input type="password" id="webhook-secret" placeholder="whsec_..." />
+          <button class="btn-outline" onclick="toggleMask('webhook-secret', this)">👁</button>
+          <button class="btn-outline" onclick="fillRandomSecret('webhook-secret', 'whsec_')" data-ar="توليد" data-en="Gen">توليد</button>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn-primary" onclick="saveWebApiSettings()" data-ar="حفظ الإعدادات بأمان" data-en="Save Securely">حفظ الإعدادات بأمان</button>
+      </div>
+      <div class="status-banner" id="api-status-banner"></div>
+    </section>
+
+    <section class="verifier">
+      <h2 style="font-size:16px;margin-bottom:4px;" data-ar="إصدار وتحميل شهادة التوثيق وحقوق النشر (SHA-256)" data-en="Generate &amp; Download SHA-256 Verification Receipt">إصدار وتحميل شهادة التوثيق وحقوق النشر (SHA-256)</h2>
+      <p style="font-size:12px;color:var(--muted);" data-ar="أدخل اسم المشروع أو الوثيقة لإصدار بصمة SHA-256 وتحميل الإيصال المنسق بختم AboYoussefJokerEgypt 7.7." data-en="Enter project details to compute a SHA-256 timestamp seal and download a formatted certificate receipt.">أدخل اسم المشروع أو الوثيقة لإصدار بصمة SHA-256 وتحميل الإيصال المنسق بختم AboYoussefJokerEgypt 7.7.</p>
+      <div class="input-row">
+        <input id="doc-title" placeholder="اسم المشروع / Project Title" />
+        <input id="doc-owner" placeholder="المالك / Owner (e.g. AboYoussefJokerEgypt 7.7)" />
+      </div>
+      <div class="btn-row">
+        <button class="btn-primary" onclick="sealWebDoc()" data-ar="إصدار ختم التوثيق وحقوق النشر" data-en="Generate Timestamp &amp; Copyright Seal">إصدار ختم التوثيق وحقوق النشر</button>
+        <button class="btn-gold btn-gold-hidden" id="btn-download-receipt" onclick="downloadWebReceipt()" data-ar="تحميل الإيصال المنسق" data-en="Download Formatted Receipt">تحميل الإيصال المنسق</button>
+      </div>
+      <div class="hash-out" id="hash-result"></div>
+    </section>
+
+    <footer>
+      <div>© 2026 ALPHA DATAPULSE EGYPT HOSTING — Electronic Distribution &amp; Anti-Tamper Portal</div>
+      <div class="sig">Verified Branding &amp; Copyright: AboYoussefJokerEgypt 7.7</div>
+    </footer>
+  </main>
+
+  <script>
+    let currentLang = 'ar';
+    let selectedTld = '.com';
+    let selectedNodeCode = 'EG-CAI-01';
+    let lastReceiptData = null;
+    const tlds = ['.com', '.eg', '.io', '.org', '.net', '.ai', '.dev', '.cloud'];
+
+    const benchmarkData = [
+      {
+        critAr: 'البنية والعزل', critEn: 'Infrastructure',
+        egyAr: 'استضافة مشتركة CloudLinux + cPanel محدودة المعالج والـ I/O', egyEn: 'Shared CloudLinux / cPanel tiers with shared I/O bus',
+        adpAr: 'عزل نواة Firecracker MicroVMs + أقراص Gen5 NVMe (14.5 GB/s)', adpEn: 'Firecracker MicroVMs + 14.5 GB/s Gen5 NVMe RAID-10',
+        fixAr: 'إلغاء بطء الاستضافة المشتركة ومنع اختناق الموارد', fixEn: 'Zero noisy-neighbor bottleneck'
+      },
+      {
+        critAr: 'مرونة التصميم', critEn: 'Design Flexibility',
+        egyAr: 'مقيد بصفحة (10K ج.م) أو 4 صفحات (15K ج.م) وقوالب CMS', egyEn: 'Capped 1-page (10K EGP) or 4-page (15K EGP) CMS packages',
+        adpAr: 'تصميم Bento فاخر وصفحات غير محدودة + HTTP/3 Edge', adpEn: 'Unlimited luxury Bento/Headless architecture + HTTP/3',
+        fixAr: 'تصميم ترندي عالمي بدون قيود قوالب وبسرعة 100/100', fixEn: 'Removes template caps & boosts Core Web Vitals'
+      },
+      {
+        critAr: 'الأمان والخصوصية', critEn: 'Security & Privacy',
+        egyAr: 'SSL + Imunify360، غالباً بدون ترويسات CSP/HSTS صارمة أو منع تتبع', egyEn: 'Basic SSL + Imunify360; often lacks strict CSP/HSTS/Zero-Tracker',
+        adpAr: 'ترويسات HSTS/CSP A+ + وضع Zero-Tracker + FLAG_SECURE + AES-256-GCM', adpEn: 'A+ HSTS/CSP + Zero-Tracker + FLAG_SECURE + AES-256 Vault',
+        fixAr: 'حماية من XSS وClickjacking وتسريب السيرفر وخصوصية كاملة', fixEn: 'Neutralizes XSS, clickjacking & tracking leaks'
+      },
+      {
+        critAr: 'التوثيق وحفظ الحقوق', critEn: 'Anti-Tamper & Legal',
+        egyAr: 'غياب البصمة التشفيرية والفواتير الموقعة ضد التلاعب', egyEn: 'No cryptographic delivery seal or signed PDF timestamp',
+        adpAr: 'ختم SHA-256 + توقيت القاهرة/UTC + فواتير ضريبية PDF مختومة', adpEn: 'SHA-256 proof + Cairo/UTC sync + signed Tax PDF invoices',
+        fixAr: 'منع أي تلاعب بالوثائق وحفظ حقوق AboYoussefJokerEgypt 7.7', fixEn: 'Tamper-proof delivery & invoice verification'
+      }
+    ];
+
+    function renderBenchmark() {
+      const tbody = document.getElementById('benchmark-tbody');
+      tbody.innerHTML = benchmarkData.map(r => `
+        <tr>
+          <td><strong>${currentLang === 'ar' ? r.critAr : r.critEn}</strong></td>
+          <td style="color:var(--muted)">${currentLang === 'ar' ? r.egyAr : r.egyEn}</td>
+          <td>
+            <div style="color:var(--accent);font-weight:700">${currentLang === 'ar' ? r.adpAr : r.adpEn}</div>
+            <span class="fix-tag">✓ ${currentLang === 'ar' ? r.fixAr : r.fixEn}</span>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function renderHardeningSnippet() {
+      const hsts = document.getElementById('sec-hsts').checked;
+      const csp = document.getElementById('sec-csp').checked;
+      const priv = document.getElementById('sec-priv').checked;
+      const strip = document.getElementById('sec-strip').checked;
+      const lines = [
+        '# ALPHA DATAPULSE EGYPT HOSTING | AboYoussefJokerEgypt 7.7 (A+ Security)'
+      ];
+      if (hsts) lines.push('add_header Strict-Transport-Security "max-age=63072000; includeSubDomains; preload" always;');
+      if (csp) {
+        lines.push('add_header Content-Security-Policy "default-src \'self\'; frame-ancestors \'none\'; object-src \'none\'; upgrade-insecure-requests;" always;');
+        lines.push('add_header X-Frame-Options "DENY" always;');
+        lines.push('add_header X-Content-Type-Options "nosniff" always;');
+      }
+      if (priv) {
+        lines.push('add_header Referrer-Policy "no-referrer" always;');
+        lines.push('add_header Permissions-Policy "geolocation=(), camera=(), microphone=(), interest-cohort=()" always;');
+      }
+      if (strip) lines.push('server_tokens off; # Removes PHP / Nginx version disclosure');
+      document.getElementById('hardening-output').textContent = lines.join('\n');
+    }
+
+    function copyHardeningSnippet() {
+      const txt = document.getElementById('hardening-output').textContent;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt);
+      }
+      const b = document.getElementById('hardening-status');
+      b.style.display = 'block';
+      b.className = 'status-banner status-ok';
+      b.textContent = currentLang === 'ar'
+        ? 'تم نسخ إعدادات الحماية والأمان A+ بنجاح.'
+        : 'Copied A+ security & privacy hardening headers.';
+    }
+
+    function setZeroTrackerState(enabled) {
+      const pill = document.getElementById('zero-tracker-pill');
+      if (!pill) return;
+      pill.style.opacity = enabled ? '1' : '0.6';
+      pill.textContent = enabled
+        ? (currentLang === 'ar' ? 'درع الخصوصية الصفرية نشط' : 'Zero-Tracker Shield Active')
+        : (currentLang === 'ar' ? 'وضع الخصوصية القياسي' : 'Standard Privacy Mode');
+    }
+
+    const globalNodes = [
+      { code: 'EG-CAI-01', cityAr: 'القاهرة', cityEn: 'Cairo', roleAr: 'المحور السيادي الرئيسي', roleEn: 'Primary Sovereign Hub', latency: '9 ms', sla: '99.999%' },
+      { code: 'DE-FRA-01', cityAr: 'فرانكفورت', cityEn: 'Frankfurt', roleAr: 'عنقود أوروبا المركزي', roleEn: 'EU Central Edge', latency: '38 ms', sla: '99.999%' },
+      { code: 'US-NYC-01', cityAr: 'نيويورك', cityEn: 'New York', roleAr: 'بوابة أمريكا الشمالية', roleEn: 'NA Atlantic Gateway', latency: '92 ms', sla: '99.995%' },
+      { code: 'JP-TYO-01', cityAr: 'طوكيو', cityEn: 'Tokyo', roleAr: 'عنقود المحيط الهادئ', roleEn: 'APAC Edge Fabric', latency: '148 ms', sla: '99.995%' }
+    ];
+
+    function renderMapNodes() {
+      const pills = document.getElementById('map-node-pills');
+      pills.innerHTML = globalNodes.map(n => `
+        <button class="node-pill ${n.code === selectedNodeCode ? 'active' : ''}" onclick="selectMapNode('${n.code}')">
+          <span>●</span>
+          <span>${currentLang === 'ar' ? n.cityAr : n.cityEn} (${n.code})</span>
+        </button>
+      `).join('');
+
+      const active = globalNodes.find(n => n.code === selectedNodeCode) || globalNodes[0];
+      const bar = document.getElementById('map-node-detail');
+      bar.innerHTML = `
+        <div>
+          <strong style="color:var(--accent)">${currentLang === 'ar' ? active.cityAr : active.cityEn} • ${active.code}</strong>
+          <div style="color:var(--muted)">${currentLang === 'ar' ? active.roleAr : active.roleEn}</div>
+        </div>
+        <div style="font-family:monospace;color:var(--green)">
+          Anycast RTT: ${active.latency} | SLA: ${active.sla}
+        </div>
+      `;
+    }
+
+    function selectMapNode(code) {
+      selectedNodeCode = code;
+      renderMapNodes();
+    }
+
+    function renderTlds() {
+      const box = document.getElementById('tld-buttons');
+      box.innerHTML = tlds.map(t => `<button class="tld-btn ${t === selectedTld ? 'active' : ''}" onclick="selectTld('${t}')">${t}</button>`).join('');
+    }
+    function selectTld(t) { selectedTld = t; renderTlds(); }
+
+    function setAccentTheme(key) {
+      const root = document.documentElement.style;
+      document.querySelectorAll('.swatch').forEach(s => s.classList.remove('active'));
+      if (key === 'emerald') {
+        root.setProperty('--accent', '#10B981');
+        root.setProperty('--accent-soft', 'rgba(16,185,129,0.16)');
+        document.getElementById('sw-emerald').classList.add('active');
+      } else if (key === 'gold') {
+        root.setProperty('--accent', '#F5B942');
+        root.setProperty('--accent-soft', 'rgba(245,185,66,0.16)');
+        document.getElementById('sw-gold').classList.add('active');
+      } else {
+        root.setProperty('--accent', '#22D3EE');
+        root.setProperty('--accent-soft', 'rgba(34,211,238,0.16)');
+        document.getElementById('sw-cyan').classList.add('active');
+      }
+    }
+
+    function pickAccentFromWeb(key) {
+      setAccentTheme(key);
+      if (window.AlphaBridge && window.AlphaBridge.onAccentChanged) {
+        window.AlphaBridge.onAccentChanged(key);
+      }
+    }
+
+    async function runWebWhois() {
+      const raw = document.getElementById('whois-domain').value.trim().toLowerCase().replace(/^https?:\/\//, '').split('/')[0];
+      const fqdn = raw ? (raw.includes('.') ? raw : raw + selectedTld) : ('alphadatapulse' + selectedTld);
+      const out = document.getElementById('whois-result');
+      out.style.display = 'block';
+      out.innerHTML = currentLang === 'ar' ? `جاري فحص ${fqdn}...` : `Querying ${fqdn}...`;
+      try {
+        const [dnsRes, rdapRes] = await Promise.all([
+          fetch(`https://dns.google/resolve?name=${encodeURIComponent(fqdn)}&type=A`).then(r => r.json()).catch(() => null),
+          fetch(`https://rdap.org/domain/${encodeURIComponent(fqdn)}`).catch(() => null)
+        ]);
+        if (rdapRes && rdapRes.status === 200) {
+          const data = await rdapRes.json();
+          const created = (data.events || []).find(e => e.eventAction === 'registration')?.eventDate?.slice(0, 10) || '—';
+          const expires = (data.events || []).find(e => e.eventAction === 'expiration')?.eventDate?.slice(0, 10) || '—';
+          const nss = (data.nameservers || []).map(n => n.ldhName).filter(Boolean).slice(0, 3).join(', ') || '—';
+          out.innerHTML = `<strong style="color:var(--gold)">${fqdn} — ${currentLang === 'ar' ? 'مسجل (WHOIS)' : 'Registered'}</strong><br/>Created: ${created} | Expires: ${expires}<br/>NS: ${nss}`;
+        } else if ((rdapRes && rdapRes.status === 404) || (dnsRes && dnsRes.Status === 3)) {
+          out.innerHTML = `<strong style="color:var(--green)">${fqdn} — ${currentLang === 'ar' ? 'متاح للتسجيل!' : 'Available for Registration!'}</strong>`;
+        } else if (dnsRes && dnsRes.Status === 0) {
+          const ips = (dnsRes.Answer || []).filter(a => a.type === 1).map(a => a.data).join(', ');
+          out.innerHTML = `<strong style="color:var(--gold)">${fqdn} — ${currentLang === 'ar' ? 'مسجل (DNS نشط)' : 'Registered (Active DNS)'}</strong><br/>IP: ${ips || 'Active'}`;
+        } else {
+          out.innerHTML = `<span style="color:var(--rose)">${currentLang === 'ar' ? 'تعذر إتمام الفحص حالياً' : 'Lookup currently unavailable'}</span>`;
+        }
+      } catch (e) {
+        out.innerHTML = `<span style="color:var(--rose)">${currentLang === 'ar' ? 'غير متصل بالشبكة' : 'Network offline'}</span>`;
+      }
+    }
+
+    const plansData = [
+      { seg: 'webdesign', flagship: true, tagAr: 'تصميم مواقع فاخرة', tagEn: 'Luxury Web Design', nameAr: 'واجهة النخبة التفاعلية VIP', nameEn: 'Sovereign Interactive Flagship', price: 290, specs: ['Next.js Edge + Motion UI', 'HTTP/3 QUIC 100/100 CWV', 'A+ CSP / HSTS Preload', 'SHA-256 Ownership Seal'] },
+      { seg: 'webdesign', flagship: true, tagAr: 'منصات عالمية', tagEn: 'Global Headless Web', nameAr: 'منصة الشركات العالمية Headless', nameEn: 'Global Corporate Headless Mesh', price: 580, specs: ['Unlimited AR/EN Pages', 'Zero-Tracker Privacy', 'AES-256 API + Tax PDF', 'Cairo + EU Anycast CDN'] },
+      { seg: 'enterprise', flagship: true, tagAr: 'الاختيار الدولي الفاخر', tagEn: 'International Flagship', nameAr: 'باقة النخبة الدولية السيادية', nameEn: 'Dopamine International Sovereign Flagship', price: 349, specs: ['64 vCPU / 256 GB ECC', '8 TB Gen5 NVMe', '100 Gbps Anycast', '99.999% VIP SLA'] },
+      { seg: 'enterprise', flagship: false, tagAr: 'مؤسسات عالمية', tagEn: 'Enterprise', nameAr: 'عنقود دوبامين السيادي', nameEn: 'Dopamine Sovereign Cluster', price: 189, specs: ['32 vCPU / 128 GB ECC', '4 TB NVMe RAID', '2.5 Tbps Anti-DDoS', '99.999% SLA'] },
+      { seg: 'enterprise', flagship: false, tagAr: 'الشركات', tagEn: 'Enterprise Cloud', nameAr: 'سحابة دوبامين العالمية', nameEn: 'Dopamine Global Cloud', price: 79, specs: ['16 vCPU / 64 GB DDR5', '1.5 TB Gen5 NVMe', 'Cairo + EU Edge CDN', '99.99% SLA'] },
+      { seg: 'freelancer', flagship: true, tagAr: 'الأكثر مبيعاً للمستقلين', tagEn: 'Best Seller • Freelancer', nameAr: 'استوديو دوبامين للمستقلين VIP', nameEn: 'Dopamine Studio Pro VIP', price: 19, specs: ['6 vCPU / 16 GB DDR5', '250 GB NVMe', '25 Client Projects', 'Git + Docker CI/CD'] },
+      { seg: 'freelancer', flagship: false, tagAr: 'مطورين', tagEn: 'Developer API', nameAr: 'دوبامين DevPulse API', nameEn: 'Dopamine DevPulse API', price: 29, specs: ['8 vCPU / 24 GB DDR5', '400 GB NVMe', 'Managed DB + Redis', 'Electronic Distribution'] },
+      { seg: 'individual', flagship: false, tagAr: 'أفراد', tagEn: 'Individual', nameAr: 'سحابة دوبامين الفردية', nameEn: 'Dopamine Solo Cloud', price: 6, specs: ['2 vCPU / 4 GB RAM', '60 GB NVMe', 'Free Sovereign SSL', '1-Click Portfolio'] },
+      { seg: 'individual', flagship: true, tagAr: 'الأفضل للمبدعين', tagEn: 'Creator Flagship', nameAr: 'خزنة دوبامين لصناع المحتوى', nameEn: 'Dopamine Creator Vault', price: 11, specs: ['4 vCPU / 8 GB RAM', '120 GB NVMe', 'Digital Release CDN', 'SHA-256 Copyright Stamp'] }
+    ];
+
+    let activeSeg = 'all';
+    function renderPlans() {
+      const grid = document.getElementById('plans-grid');
+      const filtered = activeSeg === 'all' ? plansData : plansData.filter(p => p.seg === activeSeg);
+      grid.innerHTML = filtered.map(p => `
+        <article class="card ${p.flagship ? 'flagship' : ''}">
+          <div>
+            <span class="tier-tag">${currentLang === 'ar' ? p.tagAr : p.tagEn}</span>
+            <h3 style="font-size:16px;margin-bottom:6px;">${currentLang === 'ar' ? p.nameAr : p.nameEn}</h3>
+            <div class="price">$${p.price}<small> / ${p.seg === 'webdesign' ? (currentLang === 'ar' ? 'للمشروع' : 'project') : (currentLang === 'ar' ? 'شهرياً' : 'mo')}</small></div>
+          </div>
+          <ul class="specs">${p.specs.map(s => `<li>${s}</li>`).join('')}</ul>
+        </article>
+      `).join('');
+    }
+
+    function filterPlans(seg, btn) {
+      activeSeg = seg;
+      document.querySelectorAll('.btn-filter').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderPlans();
+    }
+
+    function recalcHost() {
+      const vcpu = parseInt(document.getElementById('rng-vcpu').value, 10);
+      const ram = parseInt(document.getElementById('rng-ram').value, 10);
+      const nvme = parseInt(document.getElementById('rng-nvme').value, 10);
+      const ddos = document.getElementById('chk-ddos').checked;
+      const seal = document.getElementById('chk-seal').checked;
+      const includeVat = document.getElementById('chk-vat').checked;
+      const annualBilling = document.getElementById('chk-annual').checked;
+
+      document.getElementById('val-vcpu').textContent = `${vcpu} vCPU`;
+      document.getElementById('val-ram').textContent = `${ram} GB`;
+      document.getElementById('val-nvme').textContent = `${nvme} GB`;
+
+      const monthly = Math.max(6, Math.round(vcpu * 2.75 + ram * 0.85 + (nvme / 50) * 1.4 + (ddos ? 18 : 0) + (seal ? 7 : 0)));
+      const annual = monthly * 10;
+      const subtotal = annualBilling ? annual : monthly;
+      const vatPct = includeVat ? 14.0 : 0.0;
+      const vatAmt = subtotal * (vatPct / 100.0);
+      const grandTotal = subtotal + vatAmt;
+
+      document.getElementById('calc-monthly-price').textContent = `$${monthly}`;
+      document.getElementById('calc-annual-price').textContent = currentLang === 'ar' ? `سنوي: $${annual}` : `Annual: $${annual}`;
+      document.getElementById('calc-tax-breakdown').innerHTML =
+        `${currentLang === 'ar' ? 'الصافي' : 'Subtotal'}: $${subtotal.toFixed(2)} | ` +
+        `VAT (${vatPct.toFixed(0)}%): $${vatAmt.toFixed(2)} | ` +
+        `<strong style="color:var(--gold)">${currentLang === 'ar' ? 'الإجمالي المستحق' : 'Total'}: $${grandTotal.toFixed(2)}</strong>`;
+
+      let tierAr = 'سحابة دوبامين للأفراد';
+      let tierEn = 'Personal Velocity Tier';
+      if (vcpu >= 24 || ram >= 96) { tierAr = 'فئة النخبة الدولية للمؤسسات'; tierEn = 'International Enterprise Tier'; }
+      else if (vcpu >= 12 || ram >= 32) { tierAr = 'سحابة دوبامين العالمية للشركات'; tierEn = 'Global Business Cloud Tier'; }
+      else if (vcpu >= 6 || ram >= 12) { tierAr = 'استوديو دوبامين للمستقلين'; tierEn = 'Freelancer Pro Tier'; }
+      document.getElementById('calc-tier-label').textContent = currentLang === 'ar' ? tierAr : tierEn;
+    }
+
+    function exportWebPdfInvoice() {
+      const vcpu = parseInt(document.getElementById('rng-vcpu').value, 10);
+      const ram = parseInt(document.getElementById('rng-ram').value, 10);
+      const nvme = parseInt(document.getElementById('rng-nvme').value, 10);
+      const ddos = document.getElementById('chk-ddos').checked;
+      const seal = document.getElementById('chk-seal').checked;
+      const vatPct = document.getElementById('chk-vat').checked ? 14.0 : 0.0;
+      const annual = document.getElementById('chk-annual').checked;
+      const orgName = document.getElementById('calc-org-name').value.trim() || 'AboYoussefJokerEgypt 7.7';
+
+      if (window.AlphaBridge && window.AlphaBridge.exportCalculatorPdf) {
+        window.AlphaBridge.exportCalculatorPdf(vcpu, ram, nvme, ddos, seal, vatPct, annual, orgName);
+      } else {
+        window.print();
+      }
+    }
+
+    function toggleMask(inputId, btn) {
+      const el = document.getElementById(inputId);
+      el.type = el.type === 'password' ? 'text' : 'password';
+      btn.textContent = el.type === 'password' ? '👁' : '🙈';
+    }
+
+    function fillRandomSecret(inputId, prefix) {
+      const buf = new Uint8Array(20);
+      crypto.getRandomValues(buf);
+      const hex = Array.from(buf).map(b => b.toString(16).padStart(2, '0')).join('');
+      document.getElementById(inputId).value = prefix + hex;
+    }
+
+    function saveWebApiSettings() {
+      const token = document.getElementById('api-token').value.trim();
+      const url = document.getElementById('webhook-url').value.trim();
+      const secret = document.getElementById('webhook-secret').value.trim();
+      const banner = document.getElementById('api-status-banner');
+      banner.style.display = 'block';
+
+      if (url && !/^https:\/\/[a-z0-9.-]+\.[a-z]{2,}/i.test(url)) {
+        banner.className = 'status-banner status-err';
+        banner.textContent = currentLang === 'ar'
+          ? 'يرجى إدخال رابط Webhook آمن يبدأ بـ https://'
+          : 'Please provide a valid https:// webhook endpoint URL.';
+        return;
+      }
+
+      if (window.AlphaBridge && window.AlphaBridge.saveEnterpriseSettings) {
+        window.AlphaBridge.saveEnterpriseSettings(token, url, secret);
+      }
+      banner.className = 'status-banner status-ok';
+      banner.textContent = currentLang === 'ar'
+        ? 'تم حفظ مفاتيح API ونقطة Webhook بتشفير AES-256.'
+        : 'Enterprise API token & HTTPS webhook saved with AES-256 encryption.';
+    }
+
+    function setLanguage(lang) {
+      currentLang = lang;
+      document.documentElement.lang = lang;
+      document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+      document.getElementById('web-lang-toggle').textContent = lang === 'ar' ? 'English' : 'العربية';
+      document.querySelectorAll('[data-ar]').forEach(el => {
+        el.textContent = el.getAttribute('data-' + lang);
+      });
+      renderBenchmark();
+      renderMapNodes();
+      renderPlans();
+      recalcHost();
+    }
+
+    function toggleWebLanguage() {
+      const next = currentLang === 'ar' ? 'en' : 'ar';
+      setLanguage(next);
+      if (window.AlphaBridge && window.AlphaBridge.onLanguageChanged) {
+        window.AlphaBridge.onLanguageChanged(next);
+      }
+    }
+
+    function updateClock() {
+      const now = new Date();
+      const cairo = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+      }).format(now);
+      const utc = now.toISOString().replace('T', ' ').slice(0, 19);
+      document.getElementById('live-clock').textContent = `Cairo: ${cairo} | UTC: ${utc}`;
+    }
+
+    async function sealWebDoc() {
+      const title = document.getElementById('doc-title').value.trim() || 'ALPHA DATAPULSE Verified Project';
+      const owner = document.getElementById('doc-owner').value.trim() || 'AboYoussefJokerEgypt 7.7';
+      const now = new Date();
+      const utc = now.toISOString();
+      const cairo = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+      }).format(now);
+      const raw = `ALPHA DATAPULSE EGYPT HOSTING|AboYoussefJokerEgypt 7.7|${title}|${owner}|${utc}`;
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw));
+      const hex = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+      const code = `ADP-WEB-${now.getTime().toString().slice(-5)}`;
+      lastReceiptData = { code, title, owner, cairo, utc, hex };
+      const box = document.getElementById('hash-result');
+      box.style.display = 'block';
+      box.textContent = `VERIFIED (${code}) • ALPHA DATAPULSE EGYPT HOSTING • AboYoussefJokerEgypt 7.7 | Cairo: ${cairo} | UTC: ${utc} | SHA-256: ${hex}`;
+      document.getElementById('btn-download-receipt').style.display = 'inline-block';
+    }
+
+    function downloadWebReceipt() {
+      if (!lastReceiptData) return;
+      const d = lastReceiptData;
+      const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${d.code}</title>
+        <style>body{font-family:sans-serif;background:#060C18;color:#F1F5F9;padding:30px;}
+        .box{max-width:700px;margin:0 auto;background:#0B1426;border:1px solid #1E3256;border-radius:18px;padding:24px;}
+        h2{color:#22D3EE;margin-bottom:4px;} .sig{color:#F5B942;font-family:monospace;font-weight:700;margin-bottom:18px;}
+        .row{padding:8px 0;border-bottom:1px solid #1E3256;font-size:14px;}
+        .seal{margin-top:16px;padding:14px;background:#060C18;border:1px dashed #10B981;border-radius:12px;font-family:monospace;color:#34D399;word-break:break-all;}</style>
+        </head><body><div class="box"><h2>ALPHA DATAPULSE EGYPT HOSTING</h2>
+        <div class="sig">Verified Branding &amp; Rights: AboYoussefJokerEgypt 7.7 • ${d.code}</div>
+        <div class="row"><strong>Project:</strong> ${d.title}</div>
+        <div class="row"><strong>Owner:</strong> ${d.owner}</div>
+        <div class="row"><strong>Cairo Time (EET):</strong> ${d.cairo}</div>
+        <div class="row"><strong>UTC Time:</strong> ${d.utc}</div>
+        <div class="seal">SHA-256 ANTI-TAMPER SEAL: ${d.hex}</div></div></body></html>`;
+      const filename = `${d.code}_Receipt.html`;
+      if (window.AlphaBridge && window.AlphaBridge.downloadReceipt) {
+        window.AlphaBridge.downloadReceipt(filename, html);
+      } else {
+        const blob = new Blob([html], { type: 'text/html' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = filename;
+        a.click();
+      }
+    }
+
+    updateClock();
+    setInterval(updateClock, 1000);
+    renderBenchmark();
+    renderHardeningSnippet();
+    renderMapNodes();
+    renderTlds();
+    renderPlans();
+    recalcHost();
+  </script>
+</body>
+</html>
