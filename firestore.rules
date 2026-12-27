@@ -1,0 +1,229 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.userId == userId &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 160)) &&
+             data.preferredLang in ['AR', 'EN'] &&
+             data.vipAccent in ['CYAN', 'EMERALD', 'GOLD'] &&
+             data.lastActiveCairo is string && data.lastActiveCairo.size() >= 1 && data.lastActiveCairo.size() <= 40 &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCertificate(data, userId) {
+      return data.userId == userId &&
+             data.certificateCode is string && data.certificateCode.size() >= 3 && data.certificateCode.size() <= 40 &&
+             data.projectTitle is string && data.projectTitle.size() >= 1 && data.projectTitle.size() <= 160 &&
+             data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 120 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 80 &&
+             (!('resourceUrl' in data) || (data.resourceUrl is string && data.resourceUrl.size() <= 300)) &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000)) &&
+             data.cairoTime is string && data.cairoTime.size() >= 1 && data.cairoTime.size() <= 40 &&
+             data.utcTime is string && data.utcTime.size() >= 1 && data.utcTime.size() <= 40 &&
+             data.epochMillis is int && data.epochMillis > 0 &&
+             data.sha256Hash is string && data.sha256Hash.size() >= 8 && data.sha256Hash.size() <= 128 &&
+             data.brandSignature is string && data.brandSignature.size() >= 1 && data.brandSignature.size() <= 80 &&
+             data.platformName is string && data.platformName.size() >= 1 && data.platformName.size() <= 80 &&
+             data.signingAlgorithm is string && data.signingAlgorithm.size() >= 1 && data.signingAlgorithm.size() <= 60 &&
+             (!('pqcPublicKey' in data) || (data.pqcPublicKey is string && data.pqcPublicKey.size() <= 256)) &&
+             (!('pqcSignature' in data) || (data.pqcSignature is string && data.pqcSignature.size() <= 4096)) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidOrder(data, userId) {
+      return data.userId == userId &&
+             data.orderRef is string && data.orderRef.size() >= 3 && data.orderRef.size() <= 40 &&
+             data.planId is string && data.planId.size() >= 1 && data.planId.size() <= 80 &&
+             data.planTitle is string && data.planTitle.size() >= 1 && data.planTitle.size() <= 140 &&
+             data.segmentLabel is string && data.segmentLabel.size() >= 1 && data.segmentLabel.size() <= 80 &&
+             data.clientName is string && data.clientName.size() >= 1 && data.clientName.size() <= 120 &&
+             (!('domainOrProject' in data) || (data.domainOrProject is string && data.domainOrProject.size() <= 200)) &&
+             data.regionCode is string && data.regionCode.size() >= 2 && data.regionCode.size() <= 24 &&
+             data.billingCycle is string && data.billingCycle.size() >= 1 && data.billingCycle.size() <= 60 &&
+             data.totalPriceUsd is int && data.totalPriceUsd >= 0 && data.totalPriceUsd <= 1000000 &&
+             data.cairoTime is string && data.cairoTime.size() >= 1 && data.cairoTime.size() <= 40 &&
+             data.utcTime is string && data.utcTime.size() >= 1 && data.utcTime.size() <= 40 &&
+             data.epochMillis is int && data.epochMillis > 0 &&
+             data.sha256Seal is string && data.sha256Seal.size() >= 8 && data.sha256Seal.size() <= 128 &&
+             data.signingAlgorithm is string && data.signingAlgorithm.size() >= 1 && data.signingAlgorithm.size() <= 60 &&
+             (!('pqcSeal' in data) || (data.pqcSeal is string && data.pqcSeal.size() <= 256)) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidActivity(data, userId) {
+      return data.userId == userId &&
+             data.actionType is string && data.actionType.size() >= 1 && data.actionType.size() <= 40 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+             (!('detail' in data) || (data.detail is string && data.detail.size() <= 500)) &&
+             data.surface in ['APP', 'WEB', 'CLOUD', 'MAINT'] &&
+             data.status in ['OK', 'WARN', 'FAIL'] &&
+             data.cairoTime is string && data.cairoTime.size() >= 1 && data.cairoTime.size() <= 40 &&
+             data.utcTime is string && data.utcTime.size() >= 1 && data.utcTime.size() <= 40 &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidMemberApplication(data, userId) {
+      return data.userId == userId &&
+             data.applicationCode is string && data.applicationCode.size() >= 3 && data.applicationCode.size() <= 40 &&
+             data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120 &&
+             data.nationalIdNumber is string && data.nationalIdNumber.size() >= 1 && data.nationalIdNumber.size() <= 40 &&
+             data.email is string && data.email.size() >= 1 && data.email.size() <= 160 &&
+             data.phone is string && data.phone.size() >= 1 && data.phone.size() <= 40 &&
+             data.organizationOrRole is string && data.organizationOrRole.size() >= 1 && data.organizationOrRole.size() <= 120 &&
+             data.requestedTier is string && data.requestedTier.size() >= 1 && data.requestedTier.size() <= 80 &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 500)) &&
+             data.frontIdPhotoSha256 is string && data.frontIdPhotoSha256.size() >= 8 && data.frontIdPhotoSha256.size() <= 128 &&
+             data.backIdPhotoSha256 is string && data.backIdPhotoSha256.size() >= 8 && data.backIdPhotoSha256.size() <= 128 &&
+             data.idMediaSha256 is string && data.idMediaSha256.size() >= 8 && data.idMediaSha256.size() <= 128 &&
+             data.approvalStatus in ['PENDING', 'UNDER_REVIEW', 'APPROVED', 'REJECTED'] &&
+             (!('reviewerSignature' in data) || (data.reviewerSignature is string && data.reviewerSignature.size() <= 80)) &&
+             (!('reviewerNote' in data) || (data.reviewerNote is string && data.reviewerNote.size() <= 500)) &&
+             (!('reviewedAtCairo' in data) || (data.reviewedAtCairo is string && data.reviewedAtCairo.size() <= 40)) &&
+             (!('reviewedAtUtc' in data) || (data.reviewedAtUtc is string && data.reviewedAtUtc.size() <= 40)) &&
+             data.cairoTime is string && data.cairoTime.size() >= 1 && data.cairoTime.size() <= 40 &&
+             data.utcTime is string && data.utcTime.size() >= 1 && data.utcTime.size() <= 40 &&
+             data.epochMillis is int && data.epochMillis > 0 &&
+             data.sha256Seal is string && data.sha256Seal.size() >= 8 && data.sha256Seal.size() <= 128 &&
+             data.signingAlgorithm is string && data.signingAlgorithm.size() >= 1 && data.signingAlgorithm.size() <= 60 &&
+             (!('pqcPublicKey' in data) || (data.pqcPublicKey is string && data.pqcPublicKey.size() <= 256)) &&
+             (!('pqcSignature' in data) || (data.pqcSignature is string && data.pqcSignature.size() <= 4096)) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    match /users/{userId} {
+      allow get, list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'preferredLang', 'vipAccent', 'lastActiveCairo', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'preferredLang', 'vipAccent', 'lastActiveCairo', 'createdAt', 'updatedAt']) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'preferredLang', 'vipAccent', 'lastActiveCairo', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /certificates/{certId} {
+        allow get: if isOwner(userId) && isValidId(certId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(certId) &&
+                         incoming().keys().hasAll(['userId', 'certificateCode', 'projectTitle', 'ownerName', 'category', 'cairoTime', 'utcTime', 'epochMillis', 'sha256Hash', 'brandSignature', 'platformName', 'signingAlgorithm', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'certificateCode', 'projectTitle', 'ownerName', 'category', 'resourceUrl', 'notes', 'cairoTime', 'utcTime', 'epochMillis', 'sha256Hash', 'brandSignature', 'platformName', 'signingAlgorithm', 'pqcPublicKey', 'pqcSignature', 'createdAt', 'updatedAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidCertificate(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(certId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidCertificate(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['projectTitle', 'ownerName', 'category', 'resourceUrl', 'notes', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(certId);
+      }
+
+      match /orders/{orderId} {
+        allow get: if isOwner(userId) && isValidId(orderId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(orderId) &&
+                         incoming().keys().hasAll(['userId', 'orderRef', 'planId', 'planTitle', 'segmentLabel', 'clientName', 'regionCode', 'billingCycle', 'totalPriceUsd', 'cairoTime', 'utcTime', 'epochMillis', 'sha256Seal', 'signingAlgorithm', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'orderRef', 'planId', 'planTitle', 'segmentLabel', 'clientName', 'domainOrProject', 'regionCode', 'billingCycle', 'totalPriceUsd', 'cairoTime', 'utcTime', 'epochMillis', 'sha256Seal', 'signingAlgorithm', 'pqcSeal', 'createdAt', 'updatedAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidOrder(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(orderId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidOrder(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['clientName', 'domainOrProject', 'regionCode', 'billingCycle', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(orderId);
+      }
+
+      match /activities/{activityId} {
+        allow get: if isOwner(userId) && isValidId(activityId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(activityId) &&
+                         incoming().keys().hasAll(['userId', 'actionType', 'title', 'surface', 'status', 'cairoTime', 'utcTime', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'actionType', 'title', 'detail', 'surface', 'status', 'cairoTime', 'utcTime', 'createdAt']) &&
+                         isValidActivity(incoming(), userId);
+
+        allow update: if false;
+
+        allow delete: if isOwner(userId) && isValidId(activityId);
+      }
+
+      match /member_applications/{appId} {
+        allow get: if isOwner(userId) && isValidId(appId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(appId) &&
+                         incoming().keys().hasAll(['userId', 'applicationCode', 'fullName', 'nationalIdNumber', 'email', 'phone', 'organizationOrRole', 'requestedTier', 'frontIdPhotoSha256', 'backIdPhotoSha256', 'idMediaSha256', 'approvalStatus', 'cairoTime', 'utcTime', 'epochMillis', 'sha256Seal', 'signingAlgorithm', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'applicationCode', 'fullName', 'nationalIdNumber', 'email', 'phone', 'organizationOrRole', 'requestedTier', 'notes', 'frontIdPhotoSha256', 'backIdPhotoSha256', 'idMediaSha256', 'approvalStatus', 'cairoTime', 'utcTime', 'epochMillis', 'sha256Seal', 'signingAlgorithm', 'pqcPublicKey', 'pqcSignature', 'createdAt', 'updatedAt']) &&
+                         incoming().approvalStatus == 'PENDING' &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidMemberApplication(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(appId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         existing().approvalStatus in ['PENDING', 'UNDER_REVIEW'] &&
+                         incoming().approvalStatus in ['UNDER_REVIEW', 'APPROVED', 'REJECTED'] &&
+                         incoming().reviewerSignature is string && incoming().reviewerSignature.size() >= 1 && incoming().reviewerSignature.size() <= 80 &&
+                         incoming().reviewedAtCairo is string && incoming().reviewedAtCairo.size() >= 1 && incoming().reviewedAtCairo.size() <= 40 &&
+                         incoming().reviewedAtUtc is string && incoming().reviewedAtUtc.size() >= 1 && incoming().reviewedAtUtc.size() <= 40 &&
+                         isValidMemberApplication(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['approvalStatus', 'reviewerSignature', 'reviewerNote', 'reviewedAtCairo', 'reviewedAtUtc', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(appId);
+      }
+    }
+  }
+}

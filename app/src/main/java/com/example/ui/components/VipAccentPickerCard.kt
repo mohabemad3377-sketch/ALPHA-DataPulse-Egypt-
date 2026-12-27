@@ -35,9 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.domain.AppLanguage
 import com.example.domain.VipAccentTheme
-import com.example.ui.theme.PulseCyan
-import com.example.ui.theme.SovereignGold
-import com.example.ui.theme.VerifiedEmerald
+import com.example.ui.theme.AlphaTheme
 
 @Composable
 fun VipAccentPickerCard(
@@ -46,6 +44,7 @@ fun VipAccentPickerCard(
     onSelectAccent: (VipAccentTheme) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val extended = AlphaTheme.colors
     Card(
         modifier = modifier
             .fillMaxWidth()
@@ -69,7 +68,7 @@ fun VipAccentPickerCard(
                     Icon(
                         imageVector = Icons.Filled.Palette,
                         contentDescription = null,
-                        tint = SovereignGold,
+                        tint = extended.goldAccent,
                         modifier = Modifier.size(20.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
@@ -87,14 +86,14 @@ fun VipAccentPickerCard(
             ) {
                 VipAccentTheme.entries.forEach { accent ->
                     val swatchColor = when (accent) {
-                        VipAccentTheme.CYAN -> PulseCyan
-                        VipAccentTheme.EMERALD -> VerifiedEmerald
-                        VipAccentTheme.GOLD -> SovereignGold
+                        VipAccentTheme.CYAN -> extended.azureAccent
+                        VipAccentTheme.EMERALD -> extended.emeraldAccent
+                        VipAccentTheme.GOLD -> extended.goldAccent
                     }
                     val isSelected = selectedAccent == accent
                     Surface(
                         shape = RoundedCornerShape(12.dp),
-                        color = if (isSelected) swatchColor.copy(alpha = 0.16f) else MaterialTheme.colorScheme.surface,
+                        color = if (isSelected) swatchColor.copy(alpha = 0.14f) else MaterialTheme.colorScheme.surface,
                         border = BorderStroke(
                             width = if (isSelected) 1.5.dp else 1.dp,
                             color = if (isSelected) swatchColor else MaterialTheme.colorScheme.outline
@@ -123,7 +122,7 @@ fun VipAccentPickerCard(
                                     Icon(
                                         imageVector = Icons.Filled.Check,
                                         contentDescription = accent.label.get(language),
-                                        tint = Color(0xFF060C18),
+                                        tint = Color.White,
                                         modifier = Modifier.size(13.dp)
                                     )
                                 }
@@ -131,7 +130,7 @@ fun VipAccentPickerCard(
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = accent.label.get(language),
-                                style = MaterialTheme.typography.labelSmall,
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium),
                                 color = if (isSelected) swatchColor else MaterialTheme.colorScheme.onSurface,
                                 maxLines = 1
                             )
@@ -142,3 +141,4 @@ fun VipAccentPickerCard(
         }
     }
 }
+

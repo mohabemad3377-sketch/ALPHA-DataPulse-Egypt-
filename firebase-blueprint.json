@@ -1,0 +1,355 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated Sovereign Operator profile and portal preferences.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID matching path {userId}."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Operator display name."
+        },
+        "email": {
+          "type": "string",
+          "description": "Verified operator email."
+        },
+        "preferredLang": {
+          "type": "string",
+          "enum": ["AR", "EN"],
+          "description": "Preferred portal language."
+        },
+        "vipAccent": {
+          "type": "string",
+          "enum": ["CYAN", "EMERALD", "GOLD"],
+          "description": "Preferred VIP theme accent."
+        },
+        "lastActiveCairo": {
+          "type": "string",
+          "description": "Last recorded activity time in Cairo EET."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "preferredLang",
+        "vipAccent",
+        "lastActiveCairo",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CloudCertificate": {
+      "title": "CloudCertificate",
+      "description": "Synchronized SHA-256 and PQC-WOTS512 anti-tamper copyright seal certificate.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string"
+        },
+        "certificateCode": {
+          "type": "string"
+        },
+        "projectTitle": {
+          "type": "string"
+        },
+        "ownerName": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        },
+        "resourceUrl": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "string"
+        },
+        "cairoTime": {
+          "type": "string"
+        },
+        "utcTime": {
+          "type": "string"
+        },
+        "epochMillis": {
+          "type": "integer"
+        },
+        "sha256Hash": {
+          "type": "string"
+        },
+        "brandSignature": {
+          "type": "string"
+        },
+        "platformName": {
+          "type": "string"
+        },
+        "signingAlgorithm": {
+          "type": "string"
+        },
+        "pqcPublicKey": {
+          "type": "string"
+        },
+        "pqcSignature": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Must submit FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Must submit FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "certificateCode",
+        "projectTitle",
+        "ownerName",
+        "category",
+        "cairoTime",
+        "utcTime",
+        "epochMillis",
+        "sha256Hash",
+        "brandSignature",
+        "platformName",
+        "signingAlgorithm",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CloudOrder": {
+      "title": "CloudOrder",
+      "description": "Synchronized Dopamine Hosting & Web Architecture sealed order.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string"
+        },
+        "orderRef": {
+          "type": "string"
+        },
+        "planId": {
+          "type": "string"
+        },
+        "planTitle": {
+          "type": "string"
+        },
+        "segmentLabel": {
+          "type": "string"
+        },
+        "clientName": {
+          "type": "string"
+        },
+        "domainOrProject": {
+          "type": "string"
+        },
+        "regionCode": {
+          "type": "string"
+        },
+        "billingCycle": {
+          "type": "string"
+        },
+        "totalPriceUsd": {
+          "type": "integer"
+        },
+        "cairoTime": {
+          "type": "string"
+        },
+        "utcTime": {
+          "type": "string"
+        },
+        "epochMillis": {
+          "type": "integer"
+        },
+        "sha256Seal": {
+          "type": "string"
+        },
+        "signingAlgorithm": {
+          "type": "string"
+        },
+        "pqcSeal": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Must submit FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Must submit FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "orderRef",
+        "planId",
+        "planTitle",
+        "segmentLabel",
+        "clientName",
+        "regionCode",
+        "billingCycle",
+        "totalPriceUsd",
+        "cairoTime",
+        "utcTime",
+        "epochMillis",
+        "sha256Seal",
+        "signingAlgorithm",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "OperatorActivity": {
+      "title": "OperatorActivity",
+      "description": "Unified audit trail for Android App, Integrated Web Portal, Maintenance, and Sign-In actions.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string"
+        },
+        "actionType": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "detail": {
+          "type": "string"
+        },
+        "surface": {
+          "type": "string",
+          "enum": ["APP", "WEB", "CLOUD", "MAINT"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["OK", "WARN", "FAIL"]
+        },
+        "cairoTime": {
+          "type": "string"
+        },
+        "utcTime": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Must submit FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "actionType",
+        "title",
+        "surface",
+        "status",
+        "cairoTime",
+        "utcTime",
+        "createdAt"
+      ]
+    },
+    "MemberApplication": {
+      "title": "MemberApplication",
+      "description": "Member KYC registration with National ID front/back SHA-256 digests and Developer approval seal.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "applicationCode": { "type": "string" },
+        "fullName": { "type": "string" },
+        "nationalIdNumber": { "type": "string" },
+        "email": { "type": "string" },
+        "phone": { "type": "string" },
+        "organizationOrRole": { "type": "string" },
+        "requestedTier": { "type": "string" },
+        "notes": { "type": "string" },
+        "frontIdPhotoSha256": { "type": "string" },
+        "backIdPhotoSha256": { "type": "string" },
+        "idMediaSha256": { "type": "string" },
+        "approvalStatus": {
+          "type": "string",
+          "enum": ["PENDING", "UNDER_REVIEW", "APPROVED", "REJECTED"]
+        },
+        "reviewerSignature": { "type": "string" },
+        "reviewerNote": { "type": "string" },
+        "reviewedAtCairo": { "type": "string" },
+        "reviewedAtUtc": { "type": "string" },
+        "cairoTime": { "type": "string" },
+        "utcTime": { "type": "string" },
+        "epochMillis": { "type": "integer" },
+        "sha256Seal": { "type": "string" },
+        "signingAlgorithm": { "type": "string" },
+        "pqcPublicKey": { "type": "string" },
+        "pqcSignature": { "type": "string" },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Must submit FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Must submit FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "applicationCode",
+        "fullName",
+        "nationalIdNumber",
+        "email",
+        "phone",
+        "organizationOrRole",
+        "requestedTier",
+        "frontIdPhotoSha256",
+        "backIdPhotoSha256",
+        "idMediaSha256",
+        "approvalStatus",
+        "cairoTime",
+        "utcTime",
+        "epochMillis",
+        "sha256Seal",
+        "signingAlgorithm",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private operator profile and UI preferences isolated per UID."
+    },
+    "/users/{userId}/certificates/{certId}": {
+      "schema": { "$ref": "#/entities/CloudCertificate" },
+      "description": "Per-user synced SHA-256 + PQC anti-tamper copyright certificates."
+    },
+    "/users/{userId}/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/CloudOrder" },
+      "description": "Per-user synced sovereign hosting orders."
+    },
+    "/users/{userId}/activities/{activityId}": {
+      "schema": { "$ref": "#/entities/OperatorActivity" },
+      "description": "Per-user unified App, Web Portal, Sign-In, and Maintenance activity timeline."
+    },
+    "/users/{userId}/member_applications/{applicationId}": {
+      "schema": { "$ref": "#/entities/MemberApplication" },
+      "description": "Per-user member KYC applications, National ID SHA-256 digests, and Developer approval records."
+    }
+  }
+}

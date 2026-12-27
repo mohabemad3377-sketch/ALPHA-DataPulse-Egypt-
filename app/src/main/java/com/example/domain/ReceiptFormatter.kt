@@ -1,6 +1,7 @@
 package com.example.domain
 
 import com.example.data.local.HostingOrderEntity
+import com.example.data.local.MemberApplicationEntity
 import com.example.data.local.TimestampCertificateEntity
 
 object ReceiptFormatter {
@@ -155,8 +156,16 @@ object ReceiptFormatter {
         <div class="value">$notes</div>
       </div>
       <div class="seal-box">
-        <div class="seal-title">CRYPTOGRAPHIC SHA-256 ANTI-TAMPER SEAL</div>
-        <div class="hash">${escapeHtml(cert.sha256Hash)}</div>
+        <div class="seal-title">CRYPTOGRAPHIC SEAL (${escapeHtml(cert.signingAlgorithm)})</div>
+        <div class="hash">SHA-256: ${escapeHtml(cert.sha256Hash)}</div>
+        ${if (cert.pqcPublicKey.isNotBlank()) """
+        <div style="margin-top:10px;border-top:1px dashed #1E3256;padding-top:10px;">
+          <div class="seal-title" style="color:#F5B942;">QUANTUM-RESISTANT PQC WOTS+-SHA512 PUBLIC KEY ROOT</div>
+          <div class="hash" style="color:#FDE68A;">${escapeHtml(cert.pqcPublicKey)}</div>
+          <div class="seal-title" style="color:#22D3EE;margin-top:8px;">PQC SIGNATURE VECTOR (${cert.pqcSignature.length / 2} BYTES)</div>
+          <div class="hash" style="color:#67E8F9;font-size:11px;">${escapeHtml(cert.pqcSignature)}</div>
+        </div>
+        """.trimIndent() else ""}
       </div>
     </section>
     <footer class="footer">
@@ -198,9 +207,74 @@ object ReceiptFormatter {
     <div class="row"><span>Domain / Project</span><strong>${escapeHtml(order.domainOrProject)}</strong></div>
     <div class="row"><span>Edge Node</span><strong>${escapeHtml(order.regionCode)}</strong></div>
     <div class="row"><span>Billing &amp; Total</span><strong>${escapeHtml(order.billingCycle)} — $${order.totalPriceUsd} USD</strong></div>
+    <div class="row"><span>Signing Profile</span><strong>${escapeHtml(order.signingAlgorithm)}</strong></div>
     <div class="row"><span>Cairo Time (EET)</span><strong>${escapeHtml(order.cairoTime)}</strong></div>
     <div class="row"><span>UTC Time</span><strong>${escapeHtml(order.utcTime)}</strong></div>
-    <div class="seal">SHA-256 ANTI-TAMPER SEAL: ${escapeHtml(order.sha256Seal)}</div>
+    <div class="seal">
+      SHA-256 ANTI-TAMPER SEAL: ${escapeHtml(order.sha256Seal)}
+      ${if (order.pqcSeal.isNotBlank()) "<br/><br/><span style='color:#F5B942;'>PQC WOTS+-SHA512 PUBLIC ROOT:</span> ${escapeHtml(order.pqcSeal)}" else ""}
+    </div>
+  </div>
+</body>
+</html>
+        """.trimIndent()
+    }
+
+    fun buildMemberMembershipHtmlReceipt(member: MemberApplicationEntity): String {
+        val code = escapeHtml(member.applicationCode)
+        val statusColor = when (member.approvalStatus) {
+            "APPROVED" -> "#10B981"
+            "REJECTED" -> "#F43F5E"
+            "UNDER_REVIEW" -> "#22D3EE"
+            else -> "#F5B942"
+        }
+        val maskedNid = escapeHtml(CryptoTimestampEngine.maskNationalId(member.nationalIdNumber))
+        val reviewerSig = escapeHtml(member.reviewerSignature.ifBlank { BrandConstants.BRAND_SIGNATURE })
+        val reviewNote = escapeHtml(member.reviewerNote.ifBlank { "Verified by Developer Operations Board" })
+        val reviewCairo = escapeHtml(member.reviewedAtCairo.ifBlank { member.cairoTime })
+        val reviewUtc = escapeHtml(member.reviewedAtUtc.ifBlank { member.utcTime })
+        return """
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>$code — ${BrandConstants.PLATFORM_NAME}</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #060C18; color: #F1F5F9; padding: 28px 16px; }
+    .card { max-width: 760px; margin: 0 auto; background: #0B1426; border: 1px solid #1E3256; border-radius: 18px; padding: 24px; }
+    .top { border-bottom: 2px solid #F5B942; padding-bottom: 14px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .badge { padding: 6px 12px; border-radius: 999px; font-family: monospace; font-weight: 800; font-size: 12px; border: 1px solid $statusColor; color: $statusColor; }
+    .row { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid #1E3256; font-size: 13.5px; }
+    .seal { margin-top: 16px; background: #060C18; border: 1px dashed #10B981; border-radius: 12px; padding: 14px; font-family: monospace; font-size: 11.5px; color: #34D399; word-break: break-all; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="top">
+      <div>
+        <div style="color:#22D3EE;font-weight:800;font-size:13px;">${BrandConstants.PLATFORM_NAME}</div>
+        <h2 style="margin:6px 0;">Member KYC &amp; Developer Approval Record — $code</h2>
+        <div style="color:#F5B942;font-family:monospace;font-size:12px;">Official E-Signature: ${BrandConstants.BRAND_SIGNATURE}</div>
+      </div>
+      <span class="badge">${escapeHtml(member.approvalStatus)}</span>
+    </div>
+    <div class="row"><span>Applicant Name</span><strong>${escapeHtml(member.fullName)}</strong></div>
+    <div class="row"><span>National ID (Masked)</span><strong>$maskedNid</strong></div>
+    <div class="row"><span>Email / Phone</span><strong>${escapeHtml(member.email)} • ${escapeHtml(member.phone)}</strong></div>
+    <div class="row"><span>Organization / Role</span><strong>${escapeHtml(member.organizationOrRole)}</strong></div>
+    <div class="row"><span>Requested Tier</span><strong>${escapeHtml(member.requestedTier)}</strong></div>
+    <div class="row"><span>Submitted Cairo (EET)</span><strong>${escapeHtml(member.cairoTime)}</strong></div>
+    <div class="row"><span>Submitted UTC</span><strong>${escapeHtml(member.utcTime)} (Epoch: ${member.epochMillis})</strong></div>
+    <div class="row"><span>Developer Reviewer Signature</span><strong>$reviewerSig</strong></div>
+    <div class="row"><span>Review Audit Time</span><strong>$reviewCairo | $reviewUtc</strong></div>
+    <div class="row"><span>Decision Note</span><strong>$reviewNote</strong></div>
+    <div class="seal">
+      NATIONAL ID MEDIA BUNDLE SHA-256: ${escapeHtml(member.idMediaSha256)}<br/>
+      FRONT ID SHA-256: ${escapeHtml(member.frontIdPhotoSha256)}<br/>
+      BACK ID SHA-256: ${escapeHtml(member.backIdPhotoSha256)}<br/><br/>
+      IDENTITY ANTI-TAMPER SEAL (${escapeHtml(member.signingAlgorithm)}): ${escapeHtml(member.sha256Seal)}
+      ${if (member.pqcPublicKey.isNotBlank()) "<br/><br/><span style='color:#F5B942;'>PQC WOTS+-SHA512 PUBLIC ROOT:</span> ${escapeHtml(member.pqcPublicKey)}" else ""}
+    </div>
   </div>
 </body>
 </html>

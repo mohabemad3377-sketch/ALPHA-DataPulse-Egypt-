@@ -3,6 +3,7 @@ package com.example.ui.components
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
@@ -33,21 +34,26 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.domain.AppLanguage
 import com.example.domain.NodeTelemetry
+import com.example.ui.theme.AlphaTheme
+import com.example.ui.theme.HudLandTint
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.SovereignGold
 import com.example.ui.theme.VerifiedEmerald
@@ -61,11 +67,11 @@ fun GlobalNodesMapWidget(
 ) {
     if (telemetryList.isEmpty()) return
     var selectedIdx by remember { mutableIntStateOf(0) }
+    var hoveredIdx by remember { mutableStateOf<Int?>(null) }
     val selectedNode = telemetryList.getOrElse(selectedIdx) { telemetryList.first() }
 
     val primaryColor = MaterialTheme.colorScheme.primary
-    val surfaceBg = MaterialTheme.colorScheme.surfaceVariant
-    val gridLineColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)
+    val gridLineColor = Color(0xFF1E3256).copy(alpha = 0.6f)
 
     val infiniteTransition = rememberInfiniteTransition(label = "mapPulse")
     val pulseProgress by infiniteTransition.animateFloat(
@@ -76,6 +82,11 @@ fun GlobalNodesMapWidget(
             repeatMode = RepeatMode.Restart
         ),
         label = "pulseProgress"
+    )
+    val hoverGlowScale by animateFloatAsState(
+        targetValue = if (hoveredIdx != null) 1.35f else 1f,
+        animationSpec = tween(durationMillis = 250),
+        label = "hoverGlowScale"
     )
 
     Card(
@@ -96,7 +107,7 @@ fun GlobalNodesMapWidget(
                 Icon(
                     imageVector = Icons.Filled.Hub,
                     contentDescription = null,
-                    tint = SovereignGold,
+                    tint = AlphaTheme.colors.goldAccent,
                     modifier = Modifier.size(22.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
@@ -122,7 +133,34 @@ fun GlobalNodesMapWidget(
                 Canvas(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(210.dp)
+                        .height(216.dp)
+                        .pointerInput(telemetryList) {
+                            awaitPointerEventScope {
+                                while (true) {
+                                    val event = awaitPointerEvent()
+                                    val w = size.width.toFloat()
+                                    val h = size.height.toFloat()
+                                    if (event.type == PointerEventType.Move || event.type == PointerEventType.Enter) {
+                                        val pos = event.changes.firstOrNull()?.position
+                                        if (pos != null) {
+                                            var hit: Int? = null
+                                            var bestDist = Float.MAX_VALUE
+                                            telemetryList.forEachIndexed { idx, item ->
+                                                val pt = projectLonLat(item.node.lon, item.node.lat, w, h)
+                                                val d = hypot(pos.x - pt.x, pos.y - pt.y)
+                                                if (d < 85f && d < bestDist) {
+                                                    bestDist = d
+                                                    hit = idx
+                                                }
+                                            }
+                                            hoveredIdx = hit
+                                        }
+                                    } else if (event.type == PointerEventType.Exit) {
+                                        hoveredIdx = null
+                                    }
+                                }
+                            }
+                        }
                         .pointerInput(telemetryList) {
                             detectTapGestures { tapOffset ->
                                 val w = size.width.toFloat()
@@ -132,7 +170,7 @@ fun GlobalNodesMapWidget(
                                 telemetryList.forEachIndexed { idx, item ->
                                     val pt = projectLonLat(item.node.lon, item.node.lat, w, h)
                                     val dist = hypot(tapOffset.x - pt.x, tapOffset.y - pt.y)
-                                    if (dist < closestDist && dist < 80f) {
+                                    if (dist < closestDist && dist < 85f) {
                                         closestDist = dist
                                         closestIdx = idx
                                     }
@@ -154,8 +192,8 @@ fun GlobalNodesMapWidget(
                         drawLine(gridLineColor, Offset(0f, y), Offset(w, y), strokeWidth = 0.8.dp.toPx())
                     }
 
-                    // Stylized continental landmasses (Americas, Europe/Africa, Asia/Oceania)
-                    val landColor = surfaceBg.copy(alpha = 0.85f)
+                    // Stylized continental landmasses
+                    val landColor = HudLandTint
                     val americas = Path().apply {
                         moveTo(w * 0.14f, h * 0.18f)
                         lineTo(w * 0.31f, h * 0.22f)
@@ -194,7 +232,8 @@ fun GlobalNodesMapWidget(
                     // Fiber-optic curved backbone routes radiating from Cairo Core IX
                     if (cairoPt != null) {
                         val dashEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f), phase = -pulseProgress * 36f)
-                        projected.drop(1).forEach { target ->
+                        projected.drop(1).forEachIndexed { targetIdx, target ->
+                            val isHoveredTarget = hoveredIdx == targetIdx + 1 || selectedIdx == targetIdx + 1
                             val arcPath = Path().apply {
                                 moveTo(cairoPt.x, cairoPt.y)
                                 val ctrlX = (cairoPt.x + target.x) / 2f
@@ -203,19 +242,34 @@ fun GlobalNodesMapWidget(
                             }
                             drawPath(
                                 path = arcPath,
-                                color = primaryColor.copy(alpha = 0.55f),
-                                style = Stroke(width = 1.8.dp.toPx(), pathEffect = dashEffect)
+                                color = (if (isHoveredTarget) SovereignGold else primaryColor).copy(
+                                    alpha = if (isHoveredTarget) 0.9f else 0.55f
+                                ),
+                                style = Stroke(width = (if (isHoveredTarget) 2.4f else 1.8f).dp.toPx(), pathEffect = dashEffect)
                             )
                         }
                     }
 
-                    // Animated pulse beacons at Cairo, Frankfurt, New York, and Tokyo
+                    // Animated pulse & hover-glow beacons
                     projected.forEachIndexed { idx, pt ->
                         val isSelected = idx == selectedIdx
+                        val isHovered = idx == hoveredIdx
                         val beaconColor = if (idx == 0) SovereignGold else if (isSelected) VerifiedEmerald else primaryColor
 
-                        val outerRadius = (10f + 22f * pulseProgress).dp.toPx()
-                        val outerAlpha = (1f - pulseProgress).coerceIn(0f, 1f) * 0.55f
+                        val outerRadius = (10f + 22f * pulseProgress).dp.toPx() * (if (isHovered) hoverGlowScale else 1f)
+                        val outerAlpha = (1f - pulseProgress).coerceIn(0f, 1f) * (if (isHovered) 0.75f else 0.55f)
+
+                        if (isSelected || isHovered) {
+                            drawCircle(
+                                brush = Brush.radialGradient(
+                                    colors = listOf(beaconColor.copy(alpha = 0.48f), Color.Transparent),
+                                    center = pt,
+                                    radius = 28.dp.toPx()
+                                ),
+                                radius = 28.dp.toPx(),
+                                center = pt
+                            )
+                        }
 
                         drawCircle(
                             color = beaconColor.copy(alpha = outerAlpha),
@@ -223,13 +277,13 @@ fun GlobalNodesMapWidget(
                             center = pt
                         )
                         drawCircle(
-                            color = beaconColor.copy(alpha = 0.25f),
-                            radius = (if (isSelected) 12f else 9f).dp.toPx(),
+                            color = beaconColor.copy(alpha = if (isHovered) 0.40f else 0.25f),
+                            radius = (if (isSelected || isHovered) 13f else 9f).dp.toPx(),
                             center = pt
                         )
                         drawCircle(
                             color = beaconColor,
-                            radius = (if (isSelected) 6f else 4.5f).dp.toPx(),
+                            radius = (if (isSelected || isHovered) 6.5f else 4.5f).dp.toPx(),
                             center = pt
                         )
                     }
@@ -285,7 +339,7 @@ fun GlobalNodesMapWidget(
                             fontFamily = JetBrainsMonoFontFamily,
                             fontWeight = FontWeight.Bold
                         ),
-                        color = VerifiedEmerald
+                        color = AlphaTheme.colors.emeraldAccent
                     )
                 }
             }

@@ -49,11 +49,17 @@ data class DataCenterNode(
     val lon: Float
 )
 
+enum class ServiceRoute {
+    PLANS, TELEMETRY, VAULT, KYC, PORTAL
+}
+
 data class DopamineServiceItem(
     val id: String,
     val title: BiText,
     val description: BiText,
-    val tag: BiText
+    val tag: BiText,
+    val metric: String,
+    val route: ServiceRoute
 )
 
 data class TechArchitectureItem(
@@ -279,27 +285,80 @@ object HostingCatalog {
     val services: List<DopamineServiceItem> = listOf(
         DopamineServiceItem(
             id = "srv_vps",
-            title = BiText("خوادم دوبامين السحابية NVMe", "Dopamine NVMe Cloud VPS"),
-            description = BiText("أداء فائق بزمن استجابة منخفض من قلب القاهرة إلى العالم.", "Ultra-low latency NVMe compute nodes bridging Cairo to the world."),
-            tag = BiText("بنية تحتية", "Infrastructure")
+            title = BiText("خوادم دوبامين السحابية NVMe وحاسبة الفواتير", "Dopamine NVMe Cloud VPS & Tax Calculator"),
+            description = BiText(
+                "بنية حوسبة Gen5 NVMe بزمن استجابة منخفض من القاهرة للعالم مع حاسبة تفاعلية وفواتير PDF ضريبية مختومة.",
+                "Low-latency Gen5 NVMe compute from Cairo to the world with interactive cost estimator & signed PDF tax invoices."
+            ),
+            tag = BiText("استضافة وفوترة", "Cloud & Billing"),
+            metric = "64 vCPU • PDF",
+            route = ServiceRoute.PLANS
+        ),
+        DopamineServiceItem(
+            id = "srv_web_arch",
+            title = BiText("هندسة المواقع الفاخرة وترويسات الأمان A+", "Luxury Web Architecture & A+ Hardening"),
+            description = BiText(
+                "تصميم Bento و Headless فائق السرعة عبر HTTP/3 ومولد ترويسات CSP و HSTS Preload لإغلاق الثغرات.",
+                "Unlimited luxury Bento/Headless architecture on HTTP/3 with automated HSTS/CSP A+ security generator."
+            ),
+            tag = BiText("تصميم وأمان الويب", "Web & A+ CSP"),
+            metric = "HTTP/3 • A+",
+            route = ServiceRoute.PORTAL
         ),
         DopamineServiceItem(
             id = "srv_copyright",
-            title = BiText("التوثيق وحفظ حقوق النشر SHA-256", "SHA-256 Copyright Sealing"),
-            description = BiText("توثيق المشاريع والملفات والمواقع بختم زمني دقيق لمنع التلاعب.", "Cryptographic timestamping to prevent document & project tampering."),
-            tag = BiText("توثيق وأمان", "Anti-Tamper")
+            title = BiText("خزنة التوثيق ومنع التلاعب PQC + SHA-256", "Hybrid PQC-WOTS512 & SHA-256 Copyright Vault"),
+            description = BiText(
+                "ختم زمني رسمي بتوقيع مقاوم للكم و SHA-256 متزامن مع توقيت القاهرة و UTC وإيصالات موقعة لـ AboYoussefJokerEgypt 7.7.",
+                "Quantum-resistant WOTS+-512 & SHA-256 timestamping synced to Cairo & UTC atomic time with signed receipts."
+            ),
+            tag = BiText("توثيق مقاوم للكم", "PQC Anti-Tamper"),
+            metric = "WOTS+ • EET",
+            route = ServiceRoute.VAULT
         ),
         DopamineServiceItem(
-            id = "srv_dist",
-            title = BiText("التوزيع الإلكتروني العالمي CDN", "Global Electronic Distribution"),
-            description = BiText("توزيع التطبيقات والمواقع والمنتجات الرقمية عبر شبكة حافة مؤمنة.", "Secure global delivery for apps, websites, and digital releases."),
-            tag = BiText("توزيع إلكتروني", "Distribution")
+            id = "srv_ssl_dns",
+            title = BiText("فاحص شهادات SSL المباشر وانتشار DNS", "Live SSL X.509 & DoH Propagation Inspector"),
+            description = BiText(
+                "تحليل حي لمصافحة TLSv1.3 وبصمة الشهادات وتوافق سجلات A / AAAA / MX / NS / TXT عبر Cloudflare و Google و Quad9.",
+                "Live TLSv1.3 X.509 handshake inspection paired with Cloudflare, Google & Quad9 DoH propagation consensus."
+            ),
+            tag = BiText("فحص SSL و DNS", "TLS & DoH"),
+            metric = "TLS 1.3 • DoH",
+            route = ServiceRoute.TELEMETRY
         ),
         DopamineServiceItem(
-            id = "srv_domains",
-            title = BiText("إدارة النطاقات وشهادات SSL السيادية", "Domains & Sovereign SSL"),
-            description = BiText("حجز نطاقات .eg و .com مع DNSSEC وحماية DDoS مدمجة.", ".eg & .com domain routing with DNSSEC and built-in DDoS defense."),
-            tag = BiText("نطاقات", "DNS & SSL")
+            id = "srv_anycast",
+            title = BiText("خريطة Anycast العالمية ومحاكي تحويل DNS", "Global Anycast 60s Telemetry & Failover"),
+            description = BiText(
+                "مراقبة 4 مراكز بيانات بمخطط تذبذب 60 ثانية وطرفية فحص مباشر ومحاكاة تحويل المسارات عند الأعطال.",
+                "Monitor 4 global datacenters with 60s jitter chart, live ping terminal & instant Anycast failover routing."
+            ),
+            tag = BiText("القياس والمحاكاة", "Edge Telemetry"),
+            metric = "4 Nodes • 60s",
+            route = ServiceRoute.TELEMETRY
+        ),
+        DopamineServiceItem(
+            id = "srv_member_kyc",
+            title = BiText("بوابة تسجيل الأعضاء وتوثيق الهوية الوطنية للمطورين", "Member Onboarding, National ID KYC & Dev Review"),
+            description = BiText(
+                "تقديم طلبات العضوية الجديدة مع رفع صور الهوية الوطنية وبصمتها التشفيرية ومراجعتها واعتمادها داخل لوحة المطورين.",
+                "Collect new member applications with Front/Back National ID photos, SHA-256 media seals & live developer approval."
+            ),
+            tag = BiText("العضوية و KYC", "Member KYC"),
+            metric = "KYC • PhotoID",
+            route = ServiceRoute.KYC
+        ),
+        DopamineServiceItem(
+            id = "srv_privacy_api",
+            title = BiText("درع الخصوصية الصفرية ومفاتيح AES-256 المؤسسية", "Zero-Tracker Privacy Shield & AES-256 Webhooks"),
+            description = BiText(
+                "حماية لقطات الشاشة وتخزين Keystore AES-256 لمفاتيح API وتدقيق ترويسات المواقع وتشخيص الصيانة السحابية.",
+                "Hardware-backed AES-256 credential store, FLAG_SECURE screen lock, live security auditor & cloud diagnostics."
+            ),
+            tag = BiText("خصوصية و API", "Privacy & API"),
+            metric = "AES-256 • HMAC",
+            route = ServiceRoute.VAULT
         )
     )
 }

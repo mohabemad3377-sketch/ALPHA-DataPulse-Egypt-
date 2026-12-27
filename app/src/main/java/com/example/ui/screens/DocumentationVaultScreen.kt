@@ -47,7 +47,9 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -63,22 +65,35 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.local.EnterpriseApiConfig
+import com.example.data.local.MemberApplicationEntity
+import com.example.data.local.MemberApprovalStatus
 import com.example.data.local.TimestampCertificateEntity
 import com.example.data.local.WebhookTestResult
+import com.example.domain.ActivityLogItem
 import com.example.domain.AppLanguage
 import com.example.domain.BiText
 import com.example.domain.BrandConstants
 import com.example.domain.CryptoTimestampEngine
 import com.example.domain.LiveSecurityAuditReport
 import com.example.domain.LiveTimeSnapshot
+import com.example.domain.MaintenanceDiagnosticReport
 import com.example.domain.PrivacyShieldSettings
 import com.example.domain.ReceiptFormatter
+import com.example.domain.SigningAlgorithm
 import com.example.ui.components.CopyrightSealFooterCard
 import com.example.ui.components.EnterpriseApiSettingsCard
+import com.example.ui.components.MemberKycDashboardWidget
+import com.example.ui.components.OperationsMaintenanceWidget
 import com.example.ui.components.SecurityPrivacyCenterWidget
+import com.example.ui.theme.AlphaTheme
 import com.example.ui.theme.JetBrainsMonoFontFamily
-import com.example.ui.theme.SovereignGold
-import com.example.ui.theme.VerifiedEmerald
+
+private enum class VaultSection(val tag: String, val label: BiText) {
+    ALL("all", BiText("الكل", "All")),
+    CERTIFICATES("certificates", BiText("الشهادات", "Certificates")),
+    MEMBER_KYC("kyc", BiText("اعتماد الأعضاء KYC", "Member KYC")),
+    OPERATIONS("ops", BiText("الصيانة والأمان", "Ops & Security"))
+}
 
 @Composable
 fun DocumentationVaultScreen(
@@ -88,20 +103,64 @@ fun DocumentationVaultScreen(
     enterpriseConfig: EnterpriseApiConfig,
     isTestingWebhook: Boolean,
     webhookTestResult: WebhookTestResult?,
+    onSaveEnterpriseConfig: (EnterpriseApiConfig) -> Unit,
+    onTestWebhook: (EnterpriseApiConfig) -> Unit,
+    onCreateCertificate: (String, String, String, String, String, SigningAlgorithm) -> Unit,
+    onDeleteCertificate: (Int) -> Unit,
+    onShowMessage: (String) -> Unit,
+    modifier: Modifier = Modifier,
     privacySettings: PrivacyShieldSettings = PrivacyShieldSettings(),
     isAuditingSecurity: Boolean = false,
     securityAuditReport: LiveSecurityAuditReport? = null,
     onUpdatePrivacySettings: (PrivacyShieldSettings) -> Unit = {},
     onRunSecurityAudit: (String) -> Unit = {},
-    onSaveEnterpriseConfig: (EnterpriseApiConfig) -> Unit,
-    onTestWebhook: (EnterpriseApiConfig) -> Unit,
-    onCreateCertificate: (String, String, String, String, String) -> Unit,
-    onDeleteCertificate: (Int) -> Unit,
-    onShowMessage: (String) -> Unit,
-    modifier: Modifier = Modifier
+    operatorName: String = "",
+    operatorEmail: String? = null,
+    operatorUid: String? = null,
+    isCloudSyncing: Boolean = false,
+    diagnosticReport: MaintenanceDiagnosticReport? = null,
+    activities: List<ActivityLogItem> = emptyList(),
+    onSyncToCloud: () -> Unit = {},
+    onSignOut: (() -> Unit)? = null,
+    onRunMaintenanceCheck: () -> Unit = {},
+    onCompactCache: () -> Unit = {},
+    memberApplications: List<MemberApplicationEntity> = emptyList(),
+    vaultFocusKyc: Boolean = false,
+    onClearVaultFocus: () -> Unit = {},
+    onSubmitMemberApplication: (
+        fullName: String,
+        nationalIdNumber: String,
+        email: String,
+        phone: String,
+        organizationOrRole: String,
+        requestedTier: String,
+        notes: String,
+        frontIdPhotoPath: String,
+        frontIdPhotoSha256: String,
+        backIdPhotoPath: String,
+        backIdPhotoSha256: String,
+        signingAlgorithm: SigningAlgorithm
+    ) -> Unit = { _, _, _, _, _, _, _, _, _, _, _, _ -> },
+    onReviewMemberApplication: (
+        id: Int,
+        newStatus: MemberApprovalStatus,
+        reviewerSignature: String,
+        reviewerNote: String
+    ) -> Unit = { _, _, _, _ -> },
+    onDeleteMemberApplication: (Int) -> Unit = {}
 ) {
     val context = LocalContext.current
+    val extended = AlphaTheme.colors
     var pendingDownloadCert by remember { mutableStateOf<TimestampCertificateEntity?>(null) }
+    var pendingDownloadMember by remember { mutableStateOf<MemberApplicationEntity?>(null) }
+    var selectedSection by remember { mutableStateOf(VaultSection.ALL) }
+
+    LaunchedEffect(vaultFocusKyc) {
+        if (vaultFocusKyc) {
+            selectedSection = VaultSection.MEMBER_KYC
+            onClearVaultFocus()
+        }
+    }
 
     val saveReceiptLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("text/html")
@@ -110,7 +169,9 @@ fun DocumentationVaultScreen(
         if (uri != null && cert != null) {
             runCatching {
                 val receiptHtml = ReceiptFormatter.buildCertificateHtmlReceipt(cert)
-                context.contentResolver.openOutputStream(uri)?.use { stream ->
+                val outStream = context.contentResolver.openOutputStream(uri)
+                    ?: throw IllegalStateException("Cannot open target document stream")
+                outStream.use { stream ->
                     stream.write(receiptHtml.toByteArray(Charsets.UTF_8))
                 }
             }.onSuccess {
@@ -130,6 +191,35 @@ fun DocumentationVaultScreen(
         pendingDownloadCert = null
     }
 
+    val saveMemberReceiptLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("text/html")
+    ) { uri ->
+        val member = pendingDownloadMember
+        if (uri != null && member != null) {
+            runCatching {
+                val receiptHtml = ReceiptFormatter.buildMemberMembershipHtmlReceipt(member)
+                val outStream = context.contentResolver.openOutputStream(uri)
+                    ?: throw IllegalStateException("Cannot open target document stream")
+                outStream.use { stream ->
+                    stream.write(receiptHtml.toByteArray(Charsets.UTF_8))
+                }
+            }.onSuccess {
+                onShowMessage(
+                    if (language == AppLanguage.AR) {
+                        "تم تحميل إيصال اعتماد العضوية ${member.applicationCode}"
+                    } else {
+                        "Downloaded member approval receipt for ${member.applicationCode}"
+                    }
+                )
+            }.onFailure {
+                onShowMessage(
+                    if (language == AppLanguage.AR) "تعذر حفظ إيصال العضوية" else "Failed to save membership receipt"
+                )
+            }
+        }
+        pendingDownloadMember = null
+    }
+
     val categories = remember {
         listOf(
             BiText("تطبيق جوال", "Mobile App"),
@@ -141,7 +231,8 @@ fun DocumentationVaultScreen(
 
     var projectTitle by remember { mutableStateOf("") }
     var ownerName by remember { mutableStateOf(BrandConstants.BRAND_SIGNATURE) }
-    var selectedCategoryIndex by remember { mutableStateOf(0) }
+    var selectedCategoryIndex by remember { mutableIntStateOf(0) }
+    var selectedAlgorithm by remember { mutableStateOf(SigningAlgorithm.HYBRID_PQC_WOTS) }
     var resourceUrl by remember { mutableStateOf(BrandConstants.OFFICIAL_PORTAL_URL) }
     var notes by remember { mutableStateOf("") }
     val verifiedMap = remember { mutableStateMapOf<Int, Boolean>() }
@@ -209,6 +300,22 @@ fun DocumentationVaultScreen(
                 }
             }
 
+            item {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(VaultSection.entries) { tab ->
+                        FilterChip(
+                            selected = selectedSection == tab,
+                            onClick = { selectedSection = tab },
+                            label = { Text(tab.label.get(language)) },
+                            modifier = Modifier
+                                .height(48.dp)
+                                .testTag("vault_tab_${tab.tag}")
+                        )
+                    }
+                }
+            }
+
+            if (selectedSection == VaultSection.ALL || selectedSection == VaultSection.CERTIFICATES) {
             item {
                 Card(
                     shape = MaterialTheme.shapes.large,
@@ -279,6 +386,25 @@ fun DocumentationVaultScreen(
                                 .testTag("vault_notes_input")
                         )
 
+                        Text(
+                            text = if (language == AppLanguage.AR) "خوارزمية التوقيع ومنع التلاعب" else "Cryptographic Signing Profile",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(SigningAlgorithm.entries) { algo ->
+                                FilterChip(
+                                    selected = selectedAlgorithm == algo,
+                                    onClick = { selectedAlgorithm = algo },
+                                    label = { Text(algo.label.get(language)) },
+                                    modifier = Modifier
+                                        .height(48.dp)
+                                        .testTag("signing_algo_${algo.name.lowercase()}")
+                                )
+                            }
+                        }
+
                         Button(
                             onClick = {
                                 val title = projectTitle.ifBlank {
@@ -286,7 +412,7 @@ fun DocumentationVaultScreen(
                                 }
                                 val owner = ownerName.ifBlank { BrandConstants.BRAND_SIGNATURE }
                                 val cat = categories[selectedCategoryIndex].en
-                                onCreateCertificate(title, owner, cat, resourceUrl, notes)
+                                onCreateCertificate(title, owner, cat, resourceUrl, notes, selectedAlgorithm)
                                 projectTitle = ""
                                 notes = ""
                             },
@@ -299,7 +425,11 @@ fun DocumentationVaultScreen(
                             Icon(Icons.Filled.Fingerprint, contentDescription = null, modifier = Modifier.size(20.dp))
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = if (language == AppLanguage.AR) "توثيق وإصدار بصمة SHA-256" else "Seal & Generate SHA-256 Proof"
+                                text = if (selectedAlgorithm == SigningAlgorithm.HYBRID_PQC_WOTS) {
+                                    if (language == AppLanguage.AR) "توثيق هجين (SHA-256 + PQC مقاوم للكم)" else "Seal Hybrid (SHA-256 + PQC)"
+                                } else {
+                                    if (language == AppLanguage.AR) "توثيق وإصدار بصمة SHA-256" else "Seal & Generate SHA-256 Proof"
+                                }
                             )
                         }
                     }
@@ -324,7 +454,7 @@ fun DocumentationVaultScreen(
                     language = language,
                     verifiedState = verifiedMap[cert.id],
                     onVerify = {
-                        val valid = CryptoTimestampEngine.verifyCertificateIntegrity(
+                        val valid = CryptoTimestampEngine.verifyFullCertificateSeal(
                             projectTitle = cert.projectTitle,
                             ownerName = cert.ownerName,
                             category = cert.category,
@@ -332,11 +462,18 @@ fun DocumentationVaultScreen(
                             notes = cert.notes,
                             utcIso = cert.utcTime,
                             epochMillis = cert.epochMillis,
-                            expectedHash = cert.sha256Hash
+                            expectedHash = cert.sha256Hash,
+                            signingAlgorithm = cert.signingAlgorithm,
+                            pqcPublicKey = cert.pqcPublicKey,
+                            pqcSignature = cert.pqcSignature
                         )
                         verifiedMap[cert.id] = valid
                         val msg = if (valid) {
-                            if (language == AppLanguage.AR) "تم التحقق: البصمة سليمة ولم يتم التلاعب بالوثيقة" else "Verified: SHA-256 seal intact — zero tampering"
+                            if (language == AppLanguage.AR) {
+                                "تم التحقق (${cert.signingAlgorithm}): البصمة سليمة ولم يتم التلاعب"
+                            } else {
+                                "Verified (${cert.signingAlgorithm}): Seal & PQC signature intact"
+                            }
                         } else {
                             if (language == AppLanguage.AR) "تحذير: عدم تطابق في التوقيع" else "Warning: Signature mismatch"
                         }
@@ -344,7 +481,11 @@ fun DocumentationVaultScreen(
                     },
                     onDownloadReceipt = {
                         pendingDownloadCert = cert
-                        saveReceiptLauncher.launch("${cert.certificateCode}_Certificate_Receipt.html")
+                        val safeName = CryptoTimestampEngine.sanitizeDownloadFilename(
+                            "${cert.certificateCode}_Certificate_Receipt.html",
+                            "Certificate_Receipt.html"
+                        )
+                        saveReceiptLauncher.launch(safeName)
                     },
                     onCopyHash = {
                         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
@@ -358,6 +499,7 @@ fun DocumentationVaultScreen(
                             appendLine("=== ${cert.platformName} ===")
                             appendLine("Verified Branding: ${cert.brandSignature}")
                             appendLine("Certificate Code: ${cert.certificateCode}")
+                            appendLine("Signing Profile: ${cert.signingAlgorithm}")
                             appendLine("Project / Document: ${cert.projectTitle}")
                             appendLine("Rights Holder: ${cert.ownerName}")
                             appendLine("Category: ${cert.category}")
@@ -365,40 +507,89 @@ fun DocumentationVaultScreen(
                             appendLine("Cairo Timestamp (EET): ${cert.cairoTime}")
                             appendLine("UTC Timestamp: ${cert.utcTime}")
                             appendLine("Epoch (ms): ${cert.epochMillis}")
-                            append("SHA-256 Seal: ${cert.sha256Hash}")
+                            appendLine("SHA-256 Seal: ${cert.sha256Hash}")
+                            if (cert.pqcPublicKey.isNotBlank()) {
+                                append("PQC-WOTS512 Public Root: ${cert.pqcPublicKey}")
+                            }
                         }
-                        val intent = Intent(Intent.ACTION_SEND).apply {
-                            type = "text/plain"
-                            putExtra(Intent.EXTRA_SUBJECT, "${cert.certificateCode} — ${cert.brandSignature}")
-                            putExtra(Intent.EXTRA_TEXT, body)
+                        runCatching {
+                            val intent = Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(Intent.EXTRA_SUBJECT, "${cert.certificateCode} — ${cert.brandSignature}")
+                                putExtra(Intent.EXTRA_TEXT, body)
+                            }
+                            context.startActivity(Intent.createChooser(intent, "Share Certificate"))
+                        }.onFailure {
+                            onShowMessage(if (language == AppLanguage.AR) "لا يوجد تطبيق مشاركة متاح" else "No share app available")
                         }
-                        context.startActivity(Intent.createChooser(intent, "Share Certificate"))
                     },
                     onDelete = { onDeleteCertificate(cert.id) }
                 )
             }
-
-            item {
-                SecurityPrivacyCenterWidget(
-                    language = language,
-                    privacySettings = privacySettings,
-                    isAuditing = isAuditingSecurity,
-                    auditReport = securityAuditReport,
-                    onUpdatePrivacySettings = onUpdatePrivacySettings,
-                    onRunSecurityAudit = onRunSecurityAudit,
-                    onShowMessage = onShowMessage
-                )
             }
 
-            item {
-                EnterpriseApiSettingsCard(
-                    language = language,
-                    config = enterpriseConfig,
-                    isTestingWebhook = isTestingWebhook,
-                    webhookTestResult = webhookTestResult,
-                    onSaveConfig = onSaveEnterpriseConfig,
-                    onTestWebhook = onTestWebhook
-                )
+            if (selectedSection == VaultSection.ALL || selectedSection == VaultSection.MEMBER_KYC) {
+                item {
+                    MemberKycDashboardWidget(
+                        language = language,
+                        liveTime = liveTime,
+                        applications = memberApplications,
+                        onSubmitApplication = onSubmitMemberApplication,
+                        onReviewApplication = onReviewMemberApplication,
+                        onDeleteApplication = onDeleteMemberApplication,
+                        onDownloadReceipt = { member ->
+                            pendingDownloadMember = member
+                            val safeName = CryptoTimestampEngine.sanitizeDownloadFilename(
+                                "${member.applicationCode}_Member_KYC_Receipt.html",
+                                "Member_KYC_Receipt.html"
+                            )
+                            saveMemberReceiptLauncher.launch(safeName)
+                        },
+                        onShowMessage = onShowMessage
+                    )
+                }
+            }
+
+            if (selectedSection == VaultSection.ALL || selectedSection == VaultSection.OPERATIONS) {
+                item {
+                    OperationsMaintenanceWidget(
+                        language = language,
+                        operatorName = operatorName,
+                        operatorEmail = operatorEmail,
+                        operatorUid = operatorUid,
+                        isCloudSyncing = isCloudSyncing,
+                        diagnosticReport = diagnosticReport,
+                        activities = activities,
+                        onSyncToCloud = onSyncToCloud,
+                        onSignOut = onSignOut,
+                        onRunMaintenanceCheck = onRunMaintenanceCheck,
+                        onCompactCache = onCompactCache,
+                        onShowMessage = onShowMessage
+                    )
+                }
+
+                item {
+                    SecurityPrivacyCenterWidget(
+                        language = language,
+                        privacySettings = privacySettings,
+                        isAuditing = isAuditingSecurity,
+                        auditReport = securityAuditReport,
+                        onUpdatePrivacySettings = onUpdatePrivacySettings,
+                        onRunSecurityAudit = onRunSecurityAudit,
+                        onShowMessage = onShowMessage
+                    )
+                }
+
+                item {
+                    EnterpriseApiSettingsCard(
+                        language = language,
+                        config = enterpriseConfig,
+                        isTestingWebhook = isTestingWebhook,
+                        webhookTestResult = webhookTestResult,
+                        onSaveConfig = onSaveEnterpriseConfig,
+                        onTestWebhook = onTestWebhook
+                    )
+                }
             }
 
             item {
@@ -419,12 +610,13 @@ private fun CertificateCard(
     onShare: () -> Unit,
     onDelete: () -> Unit
 ) {
+    val extended = AlphaTheme.colors
     Card(
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
         border = BorderStroke(
             1.dp,
-            if (verifiedState == true) VerifiedEmerald else SovereignGold.copy(alpha = 0.55f)
+            if (verifiedState == true) extended.emeraldAccent else extended.goldAccent.copy(alpha = 0.55f)
         )
     ) {
         Column(
@@ -440,7 +632,7 @@ private fun CertificateCard(
             ) {
                 Surface(
                     shape = RoundedCornerShape(8.dp),
-                    color = SovereignGold.copy(alpha = 0.16f),
+                    color = extended.goldContainer,
                     modifier = Modifier.weight(1f, fill = false)
                 ) {
                     Row(
@@ -450,14 +642,14 @@ private fun CertificateCard(
                         Icon(
                             imageVector = Icons.Filled.VerifiedUser,
                             contentDescription = null,
-                            tint = SovereignGold,
+                            tint = extended.goldAccent,
                             modifier = Modifier.size(14.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             text = "${cert.certificateCode} • ${cert.brandSignature}",
                             style = MaterialTheme.typography.labelSmall,
-                            color = SovereignGold
+                            color = extended.goldAccent
                         )
                     }
                 }
@@ -509,7 +701,7 @@ private fun CertificateCard(
             Text(
                 text = "CAIRO: ${cert.cairoTime} | UTC: ${cert.utcTime}",
                 style = MaterialTheme.typography.labelSmall,
-                color = SovereignGold
+                color = extended.goldAccent
             )
 
             Surface(
@@ -517,12 +709,23 @@ private fun CertificateCard(
                 color = MaterialTheme.colorScheme.background.copy(alpha = 0.7f),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
             ) {
-                Text(
-                    text = "SHA-256: ${cert.sha256Hash}",
-                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMonoFontFamily),
-                    color = VerifiedEmerald,
-                    modifier = Modifier.padding(10.dp)
-                )
+                Column(
+                    modifier = Modifier.padding(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = "${cert.signingAlgorithm} • SHA-256: ${cert.sha256Hash}",
+                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMonoFontFamily),
+                        color = extended.emeraldAccent
+                    )
+                    if (cert.pqcPublicKey.isNotBlank()) {
+                        Text(
+                            text = "PQC-WOTS512 ROOT: ${cert.pqcPublicKey.take(36)}...",
+                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMonoFontFamily),
+                            color = extended.goldAccent
+                        )
+                    }
+                }
             }
 
             Row(
@@ -536,12 +739,12 @@ private fun CertificateCard(
                         .height(48.dp)
                         .testTag("verify_cert_${cert.id}"),
                     shape = MaterialTheme.shapes.small,
-                    border = BorderStroke(1.dp, VerifiedEmerald)
+                    border = BorderStroke(1.dp, extended.emeraldAccent)
                 ) {
                     Icon(
                         imageVector = Icons.Filled.GppGood,
                         contentDescription = null,
-                        tint = VerifiedEmerald,
+                        tint = extended.emeraldAccent,
                         modifier = Modifier.size(17.dp)
                     )
                     Spacer(modifier = Modifier.width(5.dp))
@@ -551,7 +754,7 @@ private fun CertificateCard(
                             false -> if (language == AppLanguage.AR) "غير متطابق" else "Mismatch"
                             null -> if (language == AppLanguage.AR) "فحص السلامة" else "Verify"
                         },
-                        color = VerifiedEmerald,
+                        color = extended.emeraldAccent,
                         maxLines = 1
                     )
                 }
@@ -564,8 +767,8 @@ private fun CertificateCard(
                         .testTag("download_receipt_${cert.id}"),
                     shape = MaterialTheme.shapes.small,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = SovereignGold,
-                        contentColor = Color(0xFF261A00)
+                        containerColor = extended.goldAccent,
+                        contentColor = extended.onGoldAccent
                     )
                 ) {
                     Icon(

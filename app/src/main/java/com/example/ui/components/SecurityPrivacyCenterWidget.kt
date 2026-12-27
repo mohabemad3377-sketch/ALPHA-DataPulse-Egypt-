@@ -50,9 +50,8 @@ import com.example.domain.LiveSecurityAuditReport
 import com.example.domain.PrivacyShieldSettings
 import com.example.domain.SecurityRemediationGenerator
 import com.example.domain.WebDesignAndComparisonCatalog
+import com.example.ui.theme.AlphaTheme
 import com.example.ui.theme.JetBrainsMonoFontFamily
-import com.example.ui.theme.SovereignGold
-import com.example.ui.theme.VerifiedEmerald
 
 @Composable
 fun SecurityPrivacyCenterWidget(
@@ -67,6 +66,7 @@ fun SecurityPrivacyCenterWidget(
 ) {
     val context = LocalContext.current
     var targetUrlInput by remember { mutableStateOf(WebDesignAndComparisonCatalog.COMPETITOR_URL) }
+    val extended = AlphaTheme.colors
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -79,7 +79,7 @@ fun SecurityPrivacyCenterWidget(
                 .testTag("privacy_shield_card"),
             shape = MaterialTheme.shapes.large,
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            border = BorderStroke(1.dp, VerifiedEmerald.copy(alpha = 0.6f))
+            border = BorderStroke(1.dp, extended.emeraldAccent.copy(alpha = 0.6f))
         ) {
             Column(
                 modifier = Modifier
@@ -91,7 +91,7 @@ fun SecurityPrivacyCenterWidget(
                     Icon(
                         imageVector = Icons.Filled.PrivacyTip,
                         contentDescription = null,
-                        tint = VerifiedEmerald,
+                        tint = extended.emeraldAccent,
                         modifier = Modifier.size(22.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
@@ -288,10 +288,10 @@ fun SecurityPrivacyCenterWidget(
                             }
                             Surface(
                                 shape = RoundedCornerShape(10.dp),
-                                color = if (auditReport.scorePercent >= 80) VerifiedEmerald.copy(alpha = 0.16f) else SovereignGold.copy(alpha = 0.16f),
+                                color = if (auditReport.scorePercent >= 80) extended.emeraldContainer else extended.goldContainer,
                                 border = BorderStroke(
                                     1.dp,
-                                    if (auditReport.scorePercent >= 80) VerifiedEmerald else SovereignGold
+                                    if (auditReport.scorePercent >= 80) extended.emeraldAccent else extended.goldAccent
                                 )
                             ) {
                                 Text(
@@ -300,7 +300,7 @@ fun SecurityPrivacyCenterWidget(
                                         fontFamily = JetBrainsMonoFontFamily,
                                         fontWeight = FontWeight.Bold
                                     ),
-                                    color = if (auditReport.scorePercent >= 80) VerifiedEmerald else SovereignGold,
+                                    color = if (auditReport.scorePercent >= 80) extended.emeraldAccent else extended.goldAccent,
                                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                                 )
                             }
@@ -310,12 +310,12 @@ fun SecurityPrivacyCenterWidget(
                             Text(
                                 text = auditReport.disclosedServerHeader,
                                 style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMonoFontFamily),
-                                color = SovereignGold
+                                color = extended.goldAccent
                             )
                         }
 
                         auditReport.checks.forEach { chk ->
-                            val tint = if (chk.present) VerifiedEmerald else MaterialTheme.colorScheme.error
+                            val tint = if (chk.present) extended.emeraldAccent else MaterialTheme.colorScheme.error
                             Surface(
                                 shape = RoundedCornerShape(10.dp),
                                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
@@ -351,12 +351,12 @@ fun SecurityPrivacyCenterWidget(
                         }
 
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Filled.Lock, contentDescription = null, tint = SovereignGold, modifier = Modifier.size(14.dp))
+                            Icon(Icons.Filled.Lock, contentDescription = null, tint = extended.goldAccent, modifier = Modifier.size(14.dp))
                             Spacer(modifier = Modifier.width(5.dp))
                             Text(
                                 text = "SHA-256 Audit Seal (${auditReport.auditedAtCairo}): ${auditReport.sha256AuditSeal.take(28)}...",
                                 style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMonoFontFamily),
-                                color = SovereignGold
+                                color = extended.goldAccent
                             )
                         }
                     }

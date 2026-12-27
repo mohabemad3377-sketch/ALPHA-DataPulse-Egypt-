@@ -14,9 +14,9 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.CompareArrows
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.CompareArrows
 import androidx.compose.material.icons.filled.DesignServices
 import androidx.compose.material.icons.filled.RocketLaunch
 import androidx.compose.material.icons.filled.Shield
@@ -39,9 +39,8 @@ import com.example.domain.AudienceSegment
 import com.example.domain.HostingPlan
 import com.example.domain.LuxuryWebDesignPackage
 import com.example.domain.WebDesignAndComparisonCatalog
+import com.example.ui.theme.AlphaTheme
 import com.example.ui.theme.JetBrainsMonoFontFamily
-import com.example.ui.theme.SovereignGold
-import com.example.ui.theme.VerifiedEmerald
 
 @Composable
 fun LuxuryWebDesignAndBenchmarkWidget(
@@ -49,6 +48,7 @@ fun LuxuryWebDesignAndBenchmarkWidget(
     onSelectWebPackage: (HostingPlan) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val extended = AlphaTheme.colors
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -59,7 +59,7 @@ fun LuxuryWebDesignAndBenchmarkWidget(
                 .testTag("competitor_comparison_card"),
             shape = MaterialTheme.shapes.large,
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            border = BorderStroke(1.dp, SovereignGold.copy(alpha = 0.55f))
+            border = BorderStroke(1.dp, extended.goldAccent.copy(alpha = 0.55f))
         ) {
             Column(
                 modifier = Modifier
@@ -77,9 +77,9 @@ fun LuxuryWebDesignAndBenchmarkWidget(
                         modifier = Modifier.weight(1f)
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.CompareArrows,
+                            imageVector = Icons.AutoMirrored.Filled.CompareArrows,
                             contentDescription = null,
-                            tint = SovereignGold,
+                            tint = extended.goldAccent,
                             modifier = Modifier.size(22.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
@@ -114,7 +114,7 @@ fun LuxuryWebDesignAndBenchmarkWidget(
                         Text(
                             text = row.criterion.get(language),
                             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                            color = SovereignGold
+                            color = extended.goldAccent
                         )
                         Text(
                             text = (if (language == AppLanguage.AR) "egyhosting: " else "egyhosting: ") +
@@ -129,8 +129,8 @@ fun LuxuryWebDesignAndBenchmarkWidget(
                         )
                         Surface(
                             shape = RoundedCornerShape(8.dp),
-                            color = VerifiedEmerald.copy(alpha = 0.12f),
-                            border = BorderStroke(1.dp, VerifiedEmerald.copy(alpha = 0.35f))
+                            color = extended.emeraldContainer.copy(alpha = 0.7f),
+                            border = BorderStroke(1.dp, extended.emeraldAccent.copy(alpha = 0.45f))
                         ) {
                             Row(
                                 modifier = Modifier
@@ -141,14 +141,14 @@ fun LuxuryWebDesignAndBenchmarkWidget(
                                 Icon(
                                     imageVector = Icons.Filled.CheckCircle,
                                     contentDescription = null,
-                                    tint = VerifiedEmerald,
+                                    tint = extended.emeraldAccent,
                                     modifier = Modifier.size(14.dp)
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
                                     text = row.flawFixed.get(language),
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = VerifiedEmerald
+                                    color = extended.emeraldAccent
                                 )
                             }
                         }
@@ -161,7 +161,7 @@ fun LuxuryWebDesignAndBenchmarkWidget(
             Icon(
                 imageVector = Icons.Filled.DesignServices,
                 contentDescription = null,
-                tint = SovereignGold,
+                tint = extended.goldAccent,
                 modifier = Modifier.size(20.dp)
             )
             Spacer(modifier = Modifier.width(6.dp))
@@ -231,7 +231,7 @@ private fun LuxuryWebPackageCard(
             ) {
                 Surface(
                     shape = RoundedCornerShape(50),
-                    color = SovereignGold.copy(alpha = 0.16f)
+                    color = AlphaTheme.colors.goldContainer
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
@@ -240,14 +240,14 @@ private fun LuxuryWebPackageCard(
                         Icon(
                             imageVector = Icons.Filled.AutoAwesome,
                             contentDescription = null,
-                            tint = SovereignGold,
+                            tint = AlphaTheme.colors.goldAccent,
                             modifier = Modifier.size(12.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             text = pkg.turnaround.get(language),
                             style = MaterialTheme.typography.labelSmall,
-                            color = SovereignGold
+                            color = AlphaTheme.colors.goldAccent
                         )
                     }
                 }
@@ -297,14 +297,14 @@ private fun LuxuryWebPackageCard(
                 Icon(
                     imageVector = Icons.Filled.Shield,
                     contentDescription = null,
-                    tint = VerifiedEmerald,
+                    tint = AlphaTheme.colors.emeraldAccent,
                     modifier = Modifier.size(15.dp)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
                     text = pkg.securityPrivacyGuarantee.get(language),
                     style = MaterialTheme.typography.labelSmall,
-                    color = VerifiedEmerald
+                    color = AlphaTheme.colors.emeraldAccent
                 )
             }
 

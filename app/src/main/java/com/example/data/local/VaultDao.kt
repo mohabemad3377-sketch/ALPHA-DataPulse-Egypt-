@@ -28,4 +28,36 @@ interface VaultDao {
 
     @Query("DELETE FROM hosting_orders WHERE id = :id")
     suspend fun deleteOrderById(id: Int)
+
+    @Query("SELECT * FROM member_applications ORDER BY epochMillis DESC")
+    fun observeMemberApplications(): Flow<List<MemberApplicationEntity>>
+
+    @Query("SELECT * FROM member_applications WHERE id = :id LIMIT 1")
+    suspend fun getMemberApplicationById(id: Int): MemberApplicationEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertMemberApplication(application: MemberApplicationEntity): Long
+
+    @Query(
+        """
+        UPDATE member_applications
+        SET approvalStatus = :status,
+            reviewerSignature = :reviewerSignature,
+            reviewerNote = :reviewerNote,
+            reviewedAtCairo = :reviewedAtCairo,
+            reviewedAtUtc = :reviewedAtUtc
+        WHERE id = :id
+        """
+    )
+    suspend fun updateMemberApplicationReview(
+        id: Int,
+        status: String,
+        reviewerSignature: String,
+        reviewerNote: String,
+        reviewedAtCairo: String,
+        reviewedAtUtc: String
+    )
+
+    @Query("DELETE FROM member_applications WHERE id = :id")
+    suspend fun deleteMemberApplicationById(id: Int)
 }

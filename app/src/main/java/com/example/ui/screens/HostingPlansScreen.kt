@@ -20,14 +20,16 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.PictureAsPdf
-import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material.icons.filled.RocketLaunch
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Button
@@ -60,16 +62,17 @@ import com.example.data.local.HostingOrderEntity
 import com.example.domain.AppLanguage
 import com.example.domain.AudienceSegment
 import com.example.domain.BrandConstants
+import com.example.domain.CryptoTimestampEngine
 import com.example.domain.HostingCatalog
 import com.example.domain.HostingPlan
 import com.example.domain.LiveTimeSnapshot
 import com.example.domain.PdfInvoiceExporter
 import com.example.domain.ReceiptFormatter
+import com.example.domain.SigningAlgorithm
 import com.example.ui.components.CopyrightSealFooterCard
 import com.example.ui.components.HostingCalculatorWidget
+import com.example.ui.theme.AlphaTheme
 import com.example.ui.theme.JetBrainsMonoFontFamily
-import com.example.ui.theme.SovereignGold
-import com.example.ui.theme.VerifiedEmerald
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -79,15 +82,15 @@ fun HostingPlansScreen(
     selectedSegment: AudienceSegment,
     orders: List<HostingOrderEntity>,
     planForOrder: HostingPlan?,
-    prefilledDomain: String = "",
-    redactPiiOnExport: Boolean = false,
     onSelectSegment: (AudienceSegment) -> Unit,
     onOpenOrderSheet: (HostingPlan) -> Unit,
     onDismissOrderSheet: () -> Unit,
-    onSubmitOrder: (HostingPlan, String, String, String, Boolean) -> Unit,
+    onSubmitOrder: (HostingPlan, String, String, String, Boolean, SigningAlgorithm) -> Unit,
     onDeleteOrder: (Int) -> Unit,
-    onShowMessage: (String) -> Unit = {},
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    prefilledDomain: String = "",
+    redactPiiOnExport: Boolean = false,
+    onShowMessage: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
     var pendingReceiptOrder by remember { mutableStateOf<HostingOrderEntity?>(null) }
@@ -104,10 +107,16 @@ fun HostingPlansScreen(
                     redactPii = redactPiiOnExport
                 )
                 val bytes = PdfInvoiceExporter.renderTaxInvoicePdf(payload)
-                context.contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
+                val outStream = context.contentResolver.openOutputStream(uri)
+                    ?: throw IllegalStateException("Cannot open output stream")
+                outStream.use { it.write(bytes) }
             }.onSuccess {
                 onShowMessage(
                     if (language == AppLanguage.AR) "تم حفظ الفاتورة الضريبية PDF بنجاح" else "Saved tax-compliant PDF invoice"
+                )
+            }.onFailure {
+                onShowMessage(
+                    if (language == AppLanguage.AR) "تعذر حفظ ملف الفاتورة PDF" else "Failed to save PDF invoice"
                 )
             }
         }
@@ -120,12 +129,18 @@ fun HostingPlansScreen(
         val order = pendingReceiptOrder
         if (uri != null && order != null) {
             runCatching {
-                context.contentResolver.openOutputStream(uri)?.use { stream ->
+                val outStream = context.contentResolver.openOutputStream(uri)
+                    ?: throw IllegalStateException("Cannot open output stream")
+                outStream.use { stream ->
                     stream.write(ReceiptFormatter.buildOrderHtmlReceipt(order).toByteArray(Charsets.UTF_8))
                 }
             }.onSuccess {
                 onShowMessage(
                     if (language == AppLanguage.AR) "تم حفظ إيصال الطلب الموثق بنجاح" else "Saved formatted order receipt"
+                )
+            }.onFailure {
+                onShowMessage(
+                    if (language == AppLanguage.AR) "تعذر حفظ إيصال الطلب" else "Failed to save order receipt"
                 )
             }
         }
@@ -222,11 +237,21 @@ fun HostingPlansScreen(
                         language = language,
                         onDownload = {
                             pendingReceiptOrder = order
-                            saveReceiptLauncher.launch("${order.orderRef}_AlphaDataPulse_Receipt.html")
+                            saveReceiptLauncher.launch(
+                                CryptoTimestampEngine.sanitizeDownloadFilename(
+                                    "${order.orderRef}_AlphaDataPulse_Receipt.html",
+                                    "AlphaDataPulse_Receipt.html"
+                                )
+                            )
                         },
                         onDownloadPdf = {
                             pendingPdfOrder = order
-                            savePdfLauncher.launch("INV_${order.orderRef}_AlphaDataPulse.pdf")
+                            savePdfLauncher.launch(
+                                CryptoTimestampEngine.sanitizeDownloadFilename(
+                                    "INV_${order.orderRef}_AlphaDataPulse.pdf",
+                                    "AlphaDataPulse_Invoice.pdf"
+                                )
+                            )
                         },
                         onShare = {
                             val shareText = buildString {
@@ -237,16 +262,24 @@ fun HostingPlansScreen(
                                 appendLine("Client: ${order.clientName}")
                                 appendLine("Domain/Project: ${order.domainOrProject}")
                                 appendLine("Node: ${order.regionCode} | Cycle: ${order.billingCycle} | $${order.totalPriceUsd}")
+                                appendLine("Signing Profile: ${order.signingAlgorithm}")
                                 appendLine("Cairo Time: ${order.cairoTime}")
                                 appendLine("UTC Time: ${order.utcTime}")
-                                append("SHA-256 Seal: ${order.sha256Seal}")
+                                appendLine("SHA-256 Seal: ${order.sha256Seal}")
+                                if (order.pqcSeal.isNotBlank()) {
+                                    append("PQC-WOTS512 Root: ${order.pqcSeal}")
+                                }
                             }
-                            val intent = Intent(Intent.ACTION_SEND).apply {
-                                type = "text/plain"
-                                putExtra(Intent.EXTRA_SUBJECT, "${order.orderRef} - ${BrandConstants.PLATFORM_NAME}")
-                                putExtra(Intent.EXTRA_TEXT, shareText)
+                            runCatching {
+                                val intent = Intent(Intent.ACTION_SEND).apply {
+                                    type = "text/plain"
+                                    putExtra(Intent.EXTRA_SUBJECT, "${order.orderRef} - ${BrandConstants.PLATFORM_NAME}")
+                                    putExtra(Intent.EXTRA_TEXT, shareText)
+                                }
+                                context.startActivity(Intent.createChooser(intent, "Share Hosting Receipt"))
+                            }.onFailure {
+                                onShowMessage(if (language == AppLanguage.AR) "لا يوجد تطبيق مشاركة متاح" else "No share app available")
                             }
-                            context.startActivity(Intent.createChooser(intent, "Share Hosting Receipt"))
                         },
                         onDelete = { onDeleteOrder(order.id) }
                     )
@@ -270,8 +303,8 @@ fun HostingPlansScreen(
                 plan = planForOrder,
                 language = language,
                 initialDomain = prefilledDomain,
-                onSubmit = { client, domain, region, annual ->
-                    onSubmitOrder(planForOrder, client, domain, region, annual)
+                onSubmit = { client, domain, region, annual, algo ->
+                    onSubmitOrder(planForOrder, client, domain, region, annual, algo)
                 }
             )
         }
@@ -284,12 +317,13 @@ private fun HostingPlanCard(
     language: AppLanguage,
     onConfigure: () -> Unit
 ) {
+    val extended = AlphaTheme.colors
     Card(
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(
             width = if (plan.isFlagship) 1.5.dp else 1.dp,
-            color = if (plan.isFlagship) SovereignGold.copy(alpha = 0.75f) else MaterialTheme.colorScheme.outline
+            color = if (plan.isFlagship) extended.goldAccent.copy(alpha = 0.75f) else MaterialTheme.colorScheme.outline
         )
     ) {
         Column(
@@ -306,7 +340,7 @@ private fun HostingPlanCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Surface(
                         shape = RoundedCornerShape(8.dp),
-                        color = SovereignGold.copy(alpha = 0.16f)
+                        color = extended.goldContainer
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
@@ -316,7 +350,7 @@ private fun HostingPlanCard(
                                 Icon(
                                     imageVector = Icons.Filled.AutoAwesome,
                                     contentDescription = null,
-                                    tint = SovereignGold,
+                                    tint = extended.goldAccent,
                                     modifier = Modifier.size(13.dp)
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
@@ -324,7 +358,7 @@ private fun HostingPlanCard(
                             Text(
                                 text = plan.badge.get(language),
                                 style = MaterialTheme.typography.labelMedium,
-                                color = SovereignGold
+                                color = extended.goldAccent
                             )
                         }
                     }
@@ -369,7 +403,7 @@ private fun HostingPlanCard(
                         Icon(
                             imageVector = Icons.Filled.CheckCircle,
                             contentDescription = null,
-                            tint = VerifiedEmerald,
+                            tint = extended.emeraldAccent,
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
@@ -426,18 +460,20 @@ private fun OrderConfiguratorSheet(
     plan: HostingPlan,
     language: AppLanguage,
     initialDomain: String = "",
-    onSubmit: (String, String, String, Boolean) -> Unit
+    onSubmit: (String, String, String, Boolean, SigningAlgorithm) -> Unit
 ) {
     var clientName by remember { mutableStateOf("") }
     var domainOrProject by remember(initialDomain) { mutableStateOf(initialDomain) }
     var selectedRegion by remember { mutableStateOf(HostingCatalog.nodes.first().code) }
     var annualBilling by remember { mutableStateOf(false) }
+    var pqcHybridEnabled by remember { mutableStateOf(true) }
 
     val computedPrice = if (annualBilling) plan.monthlyPriceUsd * 10 else plan.monthlyPriceUsd
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -449,7 +485,7 @@ private fun OrderConfiguratorSheet(
         Text(
             text = "${BrandConstants.PLATFORM_NAME} • ${BrandConstants.BRAND_SIGNATURE}",
             style = MaterialTheme.typography.labelSmall,
-            color = SovereignGold
+            color = AlphaTheme.colors.goldAccent
         )
 
         OutlinedTextField(
@@ -510,11 +546,29 @@ private fun OrderConfiguratorSheet(
             )
         }
 
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = if (language == AppLanguage.AR) "ختم هجين مقاوم للكم (SHA-256 + PQC)" else "Quantum-Resistant Hybrid Seal (SHA-256 + PQC)",
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.weight(1f)
+            )
+            Switch(
+                checked = pqcHybridEnabled,
+                onCheckedChange = { pqcHybridEnabled = it },
+                modifier = Modifier.testTag("order_pqc_switch")
+            )
+        }
+
         Button(
             onClick = {
                 val safeClient = clientName.ifBlank { BrandConstants.BRAND_SIGNATURE }
                 val safeDomain = domainOrProject.ifBlank { "dopamine-node.alphadatapulse.eg" }
-                onSubmit(safeClient, safeDomain, selectedRegion, annualBilling)
+                val algo = if (pqcHybridEnabled) SigningAlgorithm.HYBRID_PQC_WOTS else SigningAlgorithm.SHA256_STANDARD
+                onSubmit(safeClient, safeDomain, selectedRegion, annualBilling, algo)
             },
             modifier = Modifier
                 .fillMaxWidth()
@@ -538,10 +592,11 @@ private fun OrderReceiptCard(
     onShare: () -> Unit,
     onDelete: () -> Unit
 ) {
+    val extended = AlphaTheme.colors
     Card(
         shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-        border = BorderStroke(1.dp, VerifiedEmerald.copy(alpha = 0.5f))
+        border = BorderStroke(1.dp, extended.emeraldAccent.copy(alpha = 0.5f))
     ) {
         Column(
             modifier = Modifier
@@ -556,9 +611,9 @@ private fun OrderReceiptCard(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
                     Icon(
-                        imageVector = Icons.Filled.ReceiptLong,
+                        imageVector = Icons.AutoMirrored.Filled.ReceiptLong,
                         contentDescription = null,
-                        tint = VerifiedEmerald,
+                        tint = extended.emeraldAccent,
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
@@ -573,7 +628,7 @@ private fun OrderReceiptCard(
                         Icon(
                             imageVector = Icons.Filled.PictureAsPdf,
                             contentDescription = if (language == AppLanguage.AR) "تصدير فاتورة PDF" else "Export PDF Invoice",
-                            tint = SovereignGold,
+                            tint = extended.goldAccent,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -611,13 +666,20 @@ private fun OrderReceiptCard(
             Text(
                 text = "Cairo: ${order.cairoTime} | UTC: ${order.utcTime}",
                 style = MaterialTheme.typography.labelSmall,
-                color = SovereignGold
+                color = extended.goldAccent
             )
             Text(
-                text = "SHA-256: ${order.sha256Seal}",
+                text = "Algo: ${order.signingAlgorithm} | SHA-256: ${order.sha256Seal}",
                 style = MaterialTheme.typography.labelSmall,
-                color = VerifiedEmerald
+                color = extended.emeraldAccent
             )
+            if (order.pqcSeal.isNotBlank()) {
+                Text(
+                    text = "PQC Root: ${order.pqcSeal.take(28)}...",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
         }
     }
 }

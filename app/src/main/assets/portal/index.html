@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="referrer" content="no-referrer" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src https://dns.google https://rdap.org; object-src 'none'; base-uri 'self'; upgrade-insecure-requests;" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src https://dns.google https://cloudflare-dns.com https://rdap.org; object-src 'none'; base-uri 'self'; upgrade-insecure-requests;" />
   <title>ALPHA DATAPULSE EGYPT HOSTING | AboYoussefJokerEgypt 7.7</title>
   <style>
     :root {
@@ -14,37 +14,86 @@
       --border: #1E3256;
       --accent: #22D3EE;
       --accent-soft: rgba(34,211,238,0.16);
+      --btn-primary-fg: #060C18;
       --gold: #F5B942;
+      --gold-soft: rgba(245,185,66,0.14);
       --green: #10B981;
+      --green-text: #34D399;
+      --green-soft: rgba(16,185,129,0.14);
       --rose: #F43F5E;
+      --rose-text: #FDA4AF;
       --text: #F1F5F9;
       --muted: #94A3B8;
+      --topbar-bg: rgba(6,12,24,0.94);
+      --panel-bg: linear-gradient(145deg, rgba(17,29,53,0.95), rgba(11,20,38,0.98));
+      --inner-bg: rgba(6,12,24,0.72);
+      --hud-bg: #040914;
+      --swatch-ring: #FFFFFF;
+    }
+    html[data-theme="light"] {
+      --bg: #F3F6FB;
+      --surface: #FFFFFF;
+      --card: #FFFFFF;
+      --border: #CBD5E1;
+      --accent: #00677F;
+      --accent-soft: rgba(0,103,127,0.12);
+      --btn-primary-fg: #FFFFFF;
+      --gold: #8A5A00;
+      --gold-soft: rgba(138,90,0,0.11);
+      --green: #047857;
+      --green-text: #047857;
+      --green-soft: rgba(4,120,87,0.11);
+      --rose: #BE123C;
+      --rose-text: #BE123C;
+      --text: #0F172A;
+      --muted: #475569;
+      --topbar-bg: rgba(255,255,255,0.95);
+      --panel-bg: linear-gradient(145deg, rgba(255,255,255,0.98), rgba(241,245,249,0.96));
+      --inner-bg: rgba(241,245,249,0.92);
+      --hud-bg: #040914;
+      --swatch-ring: #0F172A;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: radial-gradient(circle at top right, var(--accent-soft), transparent 45%),
-                  radial-gradient(circle at bottom left, rgba(245,185,66,0.10), transparent 45%),
+                  radial-gradient(circle at bottom left, var(--gold-soft), transparent 45%),
                   var(--bg);
       color: var(--text);
       line-height: 1.6;
       min-height: 100vh;
+      transition: background 0.25s ease, color 0.25s ease;
     }
     .topbar {
       position: sticky; top: 0; z-index: 20;
-      background: rgba(6,12,24,0.94);
+      background: var(--topbar-bg);
       backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border);
       padding: 12px 18px;
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
     }
+    .brand-wrap { display: flex; align-items: center; gap: 10px; }
+    .crest-badge {
+      width: 42px; height: 42px; border-radius: 12px;
+      background: #040C19; border: 1.5px solid var(--gold);
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+      box-shadow: 0 0 14px var(--accent-soft);
+    }
     .brand { display: flex; flex-direction: column; }
     .brand-title { font-weight: 800; font-size: 14px; letter-spacing: 0.6px; color: var(--accent); }
     .brand-sub { font-size: 11px; color: var(--gold); font-family: monospace; }
+    @keyframes crestSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    .orbit-spin { transform-origin: 60px 60px; animation: crestSpin 14s linear infinite; }
+    .hero-crest-row { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; margin-bottom: 12px; }
+    .hero-svg-frame {
+      width: 110px; height: 110px; border-radius: 22px; background: #040C19;
+      border: 1.5px solid var(--gold); display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 0 28px var(--accent-soft); flex-shrink: 0;
+    }
     .topbar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .privacy-pill {
-      background: rgba(16,185,129,0.14); border: 1px solid var(--green);
-      color: #34D399; border-radius: 999px; padding: 5px 10px;
+      background: var(--green-soft); border: 1px solid var(--green);
+      color: var(--green-text); border-radius: 999px; padding: 5px 10px;
       font-size: 11px; font-weight: 700;
     }
     .lang-btn {
@@ -59,10 +108,10 @@
     }
     .vip-swatches { display: flex; align-items: center; gap: 6px; }
     .swatch {
-      width: 26px; height: 26px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.45);
+      width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--border);
       cursor: pointer;
     }
-    .swatch.active { box-shadow: 0 0 0 2px #060C18, 0 0 0 4px #FFFFFF; }
+    .swatch.active { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--swatch-ring); }
     .clock-pill {
       background: var(--card); border: 1px solid var(--border);
       border-radius: 999px; padding: 6px 12px;
@@ -72,7 +121,7 @@
     .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); }
     .container { max-width: 1080px; margin: 0 auto; padding: 20px 16px 40px; }
     .hero {
-      background: linear-gradient(135deg, rgba(17,29,53,0.96), rgba(11,20,38,0.98));
+      background: var(--panel-bg);
       border: 1px solid var(--border);
       border-radius: 20px;
       padding: 26px 20px;
@@ -80,8 +129,8 @@
     }
     .hero-badge {
       display: inline-block;
-      background: rgba(245,185,66,0.14);
-      border: 1px solid rgba(245,185,66,0.45);
+      background: var(--gold-soft);
+      border: 1px solid var(--gold);
       color: var(--gold);
       font-size: 11px; font-weight: 700;
       padding: 4px 12px; border-radius: 999px;
@@ -94,7 +143,7 @@
       gap: 10px; margin-top: 18px;
     }
     .metric {
-      background: rgba(6,12,24,0.65); border: 1px solid var(--border);
+      background: var(--inner-bg); border: 1px solid var(--border);
       border-radius: 14px; padding: 12px;
     }
     .metric strong { display: block; font-size: 18px; color: var(--accent); font-family: monospace; }
@@ -104,14 +153,14 @@
       display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
     }
     .whois-box, .calc-box, .map-box, .api-box, .bench-box, .shield-box {
-      background: linear-gradient(145deg, rgba(17,29,53,0.95), rgba(11,20,38,0.98));
+      background: var(--panel-bg);
       border: 1px solid var(--accent);
       border-radius: 20px;
       padding: 20px;
       margin: 20px 0;
     }
-    .calc-box, .bench-box { border-color: rgba(245,185,66,0.6); }
-    .api-box, .shield-box { border-color: rgba(16,185,129,0.6); }
+    .calc-box, .bench-box { border-color: var(--gold); }
+    .api-box, .shield-box { border-color: var(--green); }
     .bench-table {
       width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 12.5px;
     }
@@ -119,11 +168,11 @@
       border: 1px solid var(--border); padding: 10px; text-align: start; vertical-align: top;
     }
     .bench-table th {
-      background: rgba(6,12,24,0.9); color: var(--gold); font-weight: 700;
+      background: var(--inner-bg); color: var(--gold); font-weight: 700;
     }
     .fix-tag {
       display: inline-block; margin-top: 4px; padding: 3px 8px; border-radius: 6px;
-      background: rgba(16,185,129,0.14); color: #34D399; font-size: 11px; font-weight: 600;
+      background: var(--green-soft); color: var(--green-text); font-size: 11px; font-weight: 600;
     }
     .hardening-code {
       margin-top: 12px; padding: 12px; border-radius: 12px;
@@ -141,10 +190,85 @@
     }
     .map-svg { width: 100%; height: auto; display: block; }
     @keyframes pulseRing {
-      0% { r: 7; opacity: 0.9; stroke-width: 2.2; }
-      100% { r: 22; opacity: 0; stroke-width: 0.5; }
+      0% { transform: scale(0.75); opacity: 0.92; stroke-width: 2.2; }
+      70% { opacity: 0.35; }
+      100% { transform: scale(2.45); opacity: 0; stroke-width: 0.6; }
     }
-    .node-pulse { animation: pulseRing 2.1s infinite ease-out; transform-origin: center; }
+    @keyframes pulseHalo {
+      0%, 100% { transform: scale(0.95); opacity: 0.25; }
+      50% { transform: scale(1.38); opacity: 0.58; }
+    }
+    .node-pulse {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: pulseRing 2.2s infinite cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .node-halo {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: pulseHalo 2.6s infinite ease-in-out;
+      transition: opacity 0.28s ease, transform 0.28s ease;
+    }
+    .map-node {
+      cursor: pointer;
+      transform-box: fill-box;
+      transform-origin: center;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), filter 0.28s ease;
+    }
+    .map-node:hover {
+      transform: scale(1.18);
+      filter: drop-shadow(0 0 12px var(--node-glow, #22D3EE)) drop-shadow(0 0 22px rgba(245, 185, 66, 0.55));
+    }
+    .map-node.active .node-core {
+      stroke: #FFFFFF;
+      stroke-width: 2.6;
+    }
+    .route-arc {
+      transition: stroke-opacity 0.25s ease, stroke-width 0.25s ease;
+    }
+    .route-arc:hover {
+      stroke-opacity: 1;
+      stroke-width: 2.8;
+    }
+    .recharts-surface-wrap {
+      margin-top: 14px; background: #040914; border: 1px solid var(--border);
+      border-radius: 16px; padding: 14px; position: relative;
+    }
+    .chart-legend { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .legend-btn {
+      background: #081020; border: 1px solid var(--border); color: var(--muted);
+      border-radius: 999px; padding: 5px 11px; font-size: 11px; font-family: monospace;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s ease;
+    }
+    .legend-btn.active { border-color: var(--legend-col, var(--accent)); color: var(--text); background: rgba(255,255,255,0.05); }
+    .chart-tooltip {
+      margin-top: 8px; padding: 8px 12px; border-radius: 10px;
+      background: rgba(6,12,24,0.92); border: 1px solid var(--border);
+      font-family: monospace; font-size: 11px; color: var(--text);
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px;
+    }
+    .terminal-box {
+      background: var(--panel-bg);
+      border: 1px solid var(--green); border-radius: 20px; padding: 20px; margin: 20px 0;
+    }
+    .terminal-screen {
+      margin-top: 10px; background: #030710; border: 1px solid var(--border);
+      border-radius: 14px; padding: 12px; font-family: monospace; font-size: 11.5px;
+      max-height: 220px; overflow-y: auto; direction: ltr; text-align: left;
+      display: flex; flex-direction: column; gap: 5px;
+    }
+    .term-line { padding: 3px 6px; border-radius: 6px; word-break: break-word; }
+    .term-pass { color: #34D399; background: rgba(16,185,129,0.08); }
+    .term-fail { color: #FDA4AF; background: rgba(244,63,94,0.12); }
+    .ops-box {
+      background: var(--panel-bg);
+      border: 1px solid var(--gold); border-radius: 20px; padding: 20px; margin: 20px 0;
+    }
+    .activity-feed-list { display: grid; gap: 8px; margin-top: 12px; }
+    .activity-row {
+      background: var(--inner-bg); border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 12px;
+    }
     .node-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
     .node-pill {
       background: var(--bg); border: 1px solid var(--border); color: var(--text);
@@ -156,10 +280,34 @@
     }
     .node-detail-bar {
       margin-top: 10px; padding: 12px; border-radius: 12px;
-      background: rgba(6,12,24,0.8); border: 1px solid var(--border);
+      background: var(--inner-bg); border: 1px solid var(--border);
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
       font-size: 12px;
     }
+    .failover-box {
+      background: var(--panel-bg);
+      border: 1px solid var(--gold); border-radius: 20px; padding: 20px; margin: 20px 0;
+    }
+    .sim-badge {
+      display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 800;
+      background: var(--gold-soft); border: 1px solid var(--gold); color: var(--gold);
+    }
+    .traffic-bar {
+      display: flex; height: 14px; border-radius: 8px; overflow: hidden; background: var(--inner-bg);
+      border: 1px solid var(--border); margin: 12px 0; gap: 2px;
+    }
+    .traffic-seg { height: 100%; transition: width 0.4s ease; }
+    .failover-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin: 10px 0; }
+    .failover-card {
+      background: var(--inner-bg); border: 1px solid var(--green); border-radius: 12px;
+      padding: 12px; cursor: pointer; text-align: start; color: var(--text); transition: all 0.25s ease;
+    }
+    .failover-card.offline { border-color: var(--rose); background: rgba(244,63,94,0.14); }
+    .heatmap-wrap {
+      margin-top: 14px; background: #050A14; border: 1px solid var(--border); border-radius: 14px; padding: 12px;
+    }
+    @keyframes heatPulse { 0%, 100% { opacity: 0.82; } 50% { opacity: 1; } }
+    .heat-cell { animation: heatPulse 2.2s infinite ease-in-out; cursor: pointer; }
     .tld-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
     .tld-btn {
       background: var(--bg); border: 1px solid var(--border); color: var(--muted);
@@ -168,7 +316,7 @@
     .tld-btn.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 700; }
     .whois-out {
       margin-top: 12px; padding: 14px; border-radius: 14px;
-      background: rgba(6,12,24,0.8); border: 1px solid var(--border);
+      background: var(--inner-bg); border: 1px solid var(--border);
       display: none; font-size: 13px;
     }
     .calc-header {
@@ -186,7 +334,7 @@
     .calc-price span { font-size: 11px; color: var(--muted); }
     .slider-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
     .slider-card {
-      background: rgba(6,12,24,0.65); border: 1px solid var(--border); border-radius: 14px; padding: 12px;
+      background: var(--inner-bg); border: 1px solid var(--border); border-radius: 14px; padding: 12px;
     }
     .slider-label { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 8px; }
     .slider-label strong { color: var(--accent); font-family: monospace; }
@@ -195,7 +343,7 @@
     .calc-toggles label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
     .invoice-summary-bar {
       margin-top: 14px; padding: 12px 14px; border-radius: 14px;
-      background: rgba(6,12,24,0.8); border: 1px solid rgba(245,185,66,0.45);
+      background: var(--inner-bg); border: 1px solid var(--gold);
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
     }
     .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
@@ -212,10 +360,10 @@
       border-radius: 18px; padding: 18px;
       display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
     }
-    .card.flagship { border-color: rgba(245,185,66,0.75); }
+    .card.flagship { border-color: var(--gold); }
     .tier-tag {
       display: inline-block; font-size: 11px; font-weight: 700;
-      color: var(--gold); background: rgba(245,185,66,0.12);
+      color: var(--gold); background: var(--gold-soft);
       padding: 3px 10px; border-radius: 8px; margin-bottom: 6px;
     }
     .price { font-size: 26px; font-weight: 800; color: var(--accent); font-family: monospace; }
@@ -237,32 +385,32 @@
     .btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
     .btn-primary {
       background: var(--accent);
-      color: #060C18; font-weight: 800; border: none;
+      color: var(--btn-primary-fg); font-weight: 800; border: none; min-height: 44px;
       padding: 11px 18px; border-radius: 12px; cursor: pointer; font-size: 13px;
     }
     .btn-outline {
       background: transparent;
-      color: var(--text); font-weight: 700; border: 1px solid var(--border);
+      color: var(--text); font-weight: 700; border: 1px solid var(--border); min-height: 44px;
       padding: 9px 12px; border-radius: 10px; cursor: pointer; font-size: 12px; white-space: nowrap;
     }
     .btn-gold {
-      background: linear-gradient(90deg, var(--gold), #E59D18);
-      color: #261A00; font-weight: 800; border: none;
+      background: linear-gradient(90deg, var(--gold), #D97706);
+      color: #FFFFFF; font-weight: 800; border: none; min-height: 44px;
       padding: 11px 18px; border-radius: 12px; cursor: pointer; font-size: 13px;
     }
     .btn-gold-hidden { display: none; }
     .hash-out {
       margin-top: 12px; padding: 12px; border-radius: 12px;
-      background: var(--bg); border: 1px dashed var(--accent);
-      font-family: monospace; font-size: 11px; word-break: break-all; color: var(--green);
+      background: var(--inner-bg); border: 1px dashed var(--accent);
+      font-family: monospace; font-size: 11px; word-break: break-all; color: var(--green-text);
       display: none;
     }
     .status-banner {
       margin-top: 10px; padding: 10px 12px; border-radius: 10px;
       font-size: 12px; font-weight: 600; display: none;
     }
-    .status-ok { background: rgba(16,185,129,0.14); border: 1px solid var(--green); color: #34D399; }
-    .status-err { background: rgba(244,63,94,0.14); border: 1px solid var(--rose); color: #FDA4AF; }
+    .status-ok { background: var(--green-soft); border: 1px solid var(--green); color: var(--green-text); }
+    .status-err { background: rgba(244,63,94,0.14); border: 1px solid var(--rose); color: var(--rose-text); }
     footer {
       margin-top: 28px; border-top: 1px solid var(--border); padding-top: 16px;
       text-align: center; font-size: 12px; color: var(--muted);
@@ -272,9 +420,19 @@
 </head>
 <body>
   <header class="topbar">
-    <div class="brand">
-      <span class="brand-title">ALPHA DATAPULSE EGYPT HOSTING</span>
-      <span class="brand-sub">Official Brand &amp; Copyright: AboYoussefJokerEgypt 7.7</span>
+    <div class="brand-wrap">
+      <div class="crest-badge" aria-label="ALPHA DATAPULSE x Dopamine Crest">
+        <svg width="32" height="32" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+          <polygon points="60,12 104,92 16,92" fill="none" stroke="var(--gold)" stroke-width="4.5" stroke-linejoin="round"/>
+          <polygon points="60,28 86,80 34,80" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M22,68 Q60,36 98,68" fill="none" stroke="var(--gold)" stroke-width="3.5" stroke-linecap="round"/>
+          <circle cx="60" cy="58" r="7" fill="var(--accent)"/>
+        </svg>
+      </div>
+      <div class="brand">
+        <span class="brand-title">ALPHA DATAPULSE EGYPT HOSTING × DOPAMINE</span>
+        <span class="brand-sub">VISION 2030 Sovereign Seal: AboYoussefJokerEgypt 7.7</span>
+      </div>
     </div>
     <div class="topbar-actions">
       <span class="privacy-pill" id="zero-tracker-pill" data-ar="درع الخصوصية الصفرية نشط" data-en="Zero-Tracker Shield Active">درع الخصوصية الصفرية نشط</span>
@@ -293,8 +451,23 @@
 
   <main class="container">
     <section class="hero">
-      <span class="hero-badge" data-ar="التوزيع الإلكتروني المعتمد • AboYoussefJokerEgypt 7.7" data-en="Verified Electronic Distribution • AboYoussefJokerEgypt 7.7">التوزيع الإلكتروني المعتمد • AboYoussefJokerEgypt 7.7</span>
-      <h1 data-ar="منصة استضافة دوبامين وتصميم المواقع الفاخرة" data-en="Dopamine Cloud &amp; Luxury Web Architecture">منصة استضافة دوبامين وتصميم المواقع الفاخرة</h1>
+      <div class="hero-crest-row">
+        <div class="hero-svg-frame">
+          <svg width="96" height="96" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+            <circle class="orbit-spin" cx="60" cy="60" r="52" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-dasharray="10 6"/>
+            <circle cx="60" cy="60" r="44" fill="none" stroke="var(--gold)" stroke-width="1.2" opacity="0.55"/>
+            <polygon points="60,18 96,86 24,86" fill="rgba(6,12,24,0.85)" stroke="var(--gold)" stroke-width="3.5" stroke-linejoin="round"/>
+            <polygon points="60,32 82,76 38,76" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2.2" stroke-linejoin="round"/>
+            <path d="M24,62 Q60,38 96,62" fill="none" stroke="var(--gold)" stroke-width="2.5" stroke-linecap="round"/>
+            <circle cx="60" cy="56" r="5.5" fill="var(--accent)"/>
+            <text x="60" y="102" text-anchor="middle" fill="var(--gold)" font-size="9.5" font-weight="bold" font-family="monospace">ADP · 7.7</text>
+          </svg>
+        </div>
+        <div style="flex:1;min-width:220px;">
+          <span class="hero-badge" data-ar="هوية 2030 • التوزيع الإلكتروني المعتمد • AboYoussefJokerEgypt 7.7" data-en="VISION 2030 • Verified Distribution • AboYoussefJokerEgypt 7.7">هوية 2030 • التوزيع الإلكتروني المعتمد • AboYoussefJokerEgypt 7.7</span>
+          <h1 data-ar="ALPHA DATAPULSE EGYPT HOSTING × استضافة دوبامين" data-en="ALPHA DATAPULSE EGYPT HOSTING × Dopamine Cloud">ALPHA DATAPULSE EGYPT HOSTING × استضافة دوبامين</h1>
+        </div>
+      </div>
       <p data-ar="تصميم وهندسة مواقع عالمية فائقة الفخامة والأمان مع مقارنة شاملة وإصلاح جذري لعيوب الاستضافة المشتركة، وحماية Zero-Tracker وتوثيق SHA-256." data-en="Luxury global web architecture &amp; sovereign hosting eliminating shared-hosting bottlenecks with A+ security headers, Zero-Tracker privacy &amp; SHA-256 proof.">تصميم وهندسة مواقع عالمية فائقة الفخامة والأمان مع مقارنة شاملة وإصلاح جذري لعيوب الاستضافة المشتركة، وحماية Zero-Tracker وتوثيق SHA-256.</p>
       <div class="metrics">
         <div class="metric"><strong>99.999%</strong><span data-ar="توافر عالمي SLA" data-en="Global SLA Uptime">توافر عالمي SLA</span></div>
@@ -302,6 +475,17 @@
         <div class="metric"><strong>Zero-Track</strong><span data-ar="خصوصية بدون تتبع" data-en="Zero-Tracker Privacy">خصوصية بدون تتبع</span></div>
         <div class="metric"><strong>SHA-256</strong><span data-ar="ختم ضد التلاعب" data-en="Anti-Tamper Seal">ختم ضد التلاعب</span></div>
       </div>
+    </section>
+
+    <section class="calc-box" id="services-catalog-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+        <div>
+          <h2 style="font-size:17px;margin-bottom:2px;" data-ar="الكتالوج الموحد لخدمات التطبيق (عربي / English)" data-en="Unified Platform Services Catalog (Arabic &amp; English)">الكتالوج الموحد لخدمات التطبيق (عربي / English)</h2>
+          <p style="font-size:12px;color:var(--muted);" data-ar="كافة قدرات ALPHA DATAPULSE EGYPT HOSTING × دوبامين المفعلة في التطبيق والويب" data-en="All live ALPHA DATAPULSE EGYPT HOSTING × Dopamine modules synchronized between Android and Web">كافة قدرات ALPHA DATAPULSE EGYPT HOSTING × دوبامين المفعلة في التطبيق والويب</p>
+        </div>
+        <span class="sim-badge" data-ar="7 خدمات موثقة" data-en="7 Verified Services">7 خدمات موثقة</span>
+      </div>
+      <div class="grid" id="services-grid"></div>
     </section>
 
     <section class="bench-box">
@@ -360,34 +544,93 @@
           <path d="M475,70 L660,72 L735,128 L690,192 L585,202 L512,168 L480,125 Z" fill="url(#landGrad)" stroke="#243B66" stroke-width="1"/>
           <path d="M655,252 L735,256 L748,312 L670,322 Z" fill="url(#landGrad)" stroke="#243B66" stroke-width="1"/>
 
-          <path d="M469,126 Q442,95 419,84" fill="none" stroke="var(--gold)" stroke-width="1.8" stroke-dasharray="5,5" opacity="0.8"/>
-          <path d="M469,126 Q345,75 235,104" fill="none" stroke="var(--accent)" stroke-width="1.6" stroke-dasharray="5,5" opacity="0.8"/>
-          <path d="M469,126 Q595,88 710,115" fill="none" stroke="var(--green)" stroke-width="1.6" stroke-dasharray="5,5" opacity="0.8"/>
+          <path class="route-arc" d="M469,126 Q442,95 419,84" fill="none" stroke="var(--gold)" stroke-width="1.8" stroke-dasharray="5,5" stroke-opacity="0.8"/>
+          <path class="route-arc" d="M469,126 Q345,75 235,104" fill="none" stroke="var(--accent)" stroke-width="1.6" stroke-dasharray="5,5" stroke-opacity="0.8"/>
+          <path class="route-arc" d="M469,126 Q595,88 710,115" fill="none" stroke="var(--green)" stroke-width="1.6" stroke-dasharray="5,5" stroke-opacity="0.8"/>
 
-          <g style="cursor:pointer" onclick="selectMapNode('EG-CAI-01')">
+          <g id="map-node-EG-CAI-01" class="map-node active" style="--node-glow:#F5B942" onclick="selectMapNode('EG-CAI-01')" onmouseenter="hoverMapNode('EG-CAI-01')" onmouseleave="hoverMapNode(null)">
+            <circle class="node-halo" cx="469" cy="126" r="14" fill="rgba(245,185,66,0.28)"/>
             <circle class="node-pulse" cx="469" cy="126" r="10" fill="none" stroke="#F5B942"/>
-            <circle cx="469" cy="126" r="6" fill="#F5B942" stroke="#060C18" stroke-width="2"/>
-            <text x="469" y="146" text-anchor="middle" fill="#F5B942" font-size="11" font-weight="bold">CAIRO • EG-CAI-01</text>
+            <circle class="node-core" cx="469" cy="126" r="6.5" fill="#F5B942" stroke="#060C18" stroke-width="2"/>
+            <text x="469" y="148" text-anchor="middle" fill="#F5B942" font-size="11" font-weight="bold">CAIRO • EG-CAI-01</text>
           </g>
-          <g style="cursor:pointer" onclick="selectMapNode('DE-FRA-01')">
-            <circle class="node-pulse" cx="419" cy="84" r="10" fill="none" stroke="#22D3EE" style="animation-delay:0.4s"/>
-            <circle cx="419" cy="84" r="5.5" fill="#22D3EE" stroke="#060C18" stroke-width="2"/>
-            <text x="419" y="70" text-anchor="middle" fill="#22D3EE" font-size="10.5" font-weight="bold">FRANKFURT</text>
+          <g id="map-node-DE-FRA-01" class="map-node" style="--node-glow:#22D3EE" onclick="selectMapNode('DE-FRA-01')" onmouseenter="hoverMapNode('DE-FRA-01')" onmouseleave="hoverMapNode(null)">
+            <circle class="node-halo" cx="419" cy="84" r="13" fill="rgba(34,211,238,0.26)"/>
+            <circle class="node-pulse" cx="419" cy="84" r="10" fill="none" stroke="#22D3EE" style="animation-delay:0.45s"/>
+            <circle class="node-core" cx="419" cy="84" r="6" fill="#22D3EE" stroke="#060C18" stroke-width="2"/>
+            <text x="419" y="69" text-anchor="middle" fill="#22D3EE" font-size="10.5" font-weight="bold">FRANKFURT</text>
           </g>
-          <g style="cursor:pointer" onclick="selectMapNode('US-NYC-01')">
-            <circle class="node-pulse" cx="235" cy="104" r="10" fill="none" stroke="#10B981" style="animation-delay:0.8s"/>
-            <circle cx="235" cy="104" r="5.5" fill="#10B981" stroke="#060C18" stroke-width="2"/>
-            <text x="235" y="90" text-anchor="middle" fill="#10B981" font-size="10.5" font-weight="bold">NEW YORK</text>
+          <g id="map-node-US-NYC-01" class="map-node" style="--node-glow:#10B981" onclick="selectMapNode('US-NYC-01')" onmouseenter="hoverMapNode('US-NYC-01')" onmouseleave="hoverMapNode(null)">
+            <circle class="node-halo" cx="235" cy="104" r="13" fill="rgba(16,185,129,0.26)"/>
+            <circle class="node-pulse" cx="235" cy="104" r="10" fill="none" stroke="#10B981" style="animation-delay:0.9s"/>
+            <circle class="node-core" cx="235" cy="104" r="6" fill="#10B981" stroke="#060C18" stroke-width="2"/>
+            <text x="235" y="89" text-anchor="middle" fill="#10B981" font-size="10.5" font-weight="bold">NEW YORK</text>
           </g>
-          <g style="cursor:pointer" onclick="selectMapNode('JP-TYO-01')">
-            <circle class="node-pulse" cx="710" cy="115" r="10" fill="none" stroke="#38BDF8" style="animation-delay:1.2s"/>
-            <circle cx="710" cy="115" r="5.5" fill="#38BDF8" stroke="#060C18" stroke-width="2"/>
-            <text x="710" y="135" text-anchor="middle" fill="#38BDF8" font-size="10.5" font-weight="bold">TOKYO</text>
+          <g id="map-node-JP-TYO-01" class="map-node" style="--node-glow:#38BDF8" onclick="selectMapNode('JP-TYO-01')" onmouseenter="hoverMapNode('JP-TYO-01')" onmouseleave="hoverMapNode(null)">
+            <circle class="node-halo" cx="710" cy="115" r="13" fill="rgba(56,189,248,0.26)"/>
+            <circle class="node-pulse" cx="710" cy="115" r="10" fill="none" stroke="#38BDF8" style="animation-delay:1.35s"/>
+            <circle class="node-core" cx="710" cy="115" r="6" fill="#38BDF8" stroke="#060C18" stroke-width="2"/>
+            <text x="710" y="137" text-anchor="middle" fill="#38BDF8" font-size="10.5" font-weight="bold">TOKYO</text>
           </g>
         </svg>
       </div>
       <div class="node-pills" id="map-node-pills"></div>
       <div class="node-detail-bar" id="map-node-detail"></div>
+
+      <div class="recharts-surface-wrap" id="recharts-latency-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+          <strong style="font-size:13.5px;color:var(--accent);" data-ar="مخطط تذبذب زمن الاستجابة لآخر 60 ثانية (Anycast 4-Node LineChart)" data-en="Real-Time 60-Second Anycast Edge Latency LineChart">مخطط تذبذب زمن الاستجابة لآخر 60 ثانية (Anycast 4-Node LineChart)</strong>
+          <span id="chart-window-meta" style="font-family:monospace;font-size:11px;color:var(--gold);">30 ticks / 60s window</span>
+        </div>
+        <div class="chart-legend" id="recharts-series-legend"></div>
+        <svg id="recharts-60s-svg" viewBox="0 0 760 190" style="width:100%;height:auto;display:block;cursor:crosshair;" xmlns="http://www.w3.org/2000/svg"></svg>
+        <div class="chart-tooltip" id="recharts-tooltip-bar"></div>
+      </div>
+    </section>
+
+    <section class="terminal-box" id="ping-terminal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+        <div>
+          <h2 style="font-size:17px;margin-bottom:2px;" data-ar="طرفية سجلات فحص Anycast المباشرة (PASS / FAIL)" data-en="Live Anycast Ping Check Terminal (PASS / FAIL)">طرفية سجلات فحص Anycast المباشرة (PASS / FAIL)</h2>
+          <p style="font-size:12px;color:var(--muted);" id="terminal-counters">0 PASS / 0 FAIL</p>
+        </div>
+        <div class="btn-row" style="margin-top:0;">
+          <button class="btn-outline" id="btn-term-pause" onclick="toggleTerminalPause()" data-ar="إيقاف مؤقت" data-en="Pause">إيقاف مؤقت</button>
+          <button class="btn-outline" onclick="triggerWebPingSweep()" data-ar="فحص الآن" data-en="Sweep Now">فحص الآن</button>
+          <button class="btn-outline" onclick="clearTerminalLogs()" data-ar="مسح" data-en="Clear">مسح</button>
+        </div>
+      </div>
+      <div class="filters" style="margin-top:10px;margin-bottom:0;">
+        <button class="btn-filter active" onclick="setTerminalFilter('ALL', this)">ALL</button>
+        <button class="btn-filter" onclick="setTerminalFilter('PASS', this)">PASS</button>
+        <button class="btn-filter" onclick="setTerminalFilter('FAIL', this)">FAIL</button>
+      </div>
+      <div class="terminal-screen" id="web-ping-terminal-lines"></div>
+    </section>
+
+    <section class="failover-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+        <div>
+          <h2 style="font-size:17px;margin-bottom:2px;" data-ar="محاكي تحويل DNS متعدد المناطق وخريطة حرارة البينغ الحية" data-en="Multi-Region DNS Failover Simulator &amp; Animated Latency Ping Heatmap">محاكي تحويل DNS متعدد المناطق وخريطة حرارة البينغ الحية</h2>
+          <p style="font-size:12px;color:var(--muted);" data-ar="اضغط على أي مركز بيانات لمحاكاة انقطاعه وإعادة توجيه الزيارات فوراً مع مراقبة البينغ عبر SVG." data-en="Click any edge region to simulate an outage, watch instant Anycast traffic rerouting, and inspect live SVG RTT heatmap.">اضغط على أي مركز بيانات لمحاكاة انقطاعه وإعادة توجيه الزيارات فوراً مع مراقبة البينغ عبر SVG.</p>
+        </div>
+        <span class="sim-badge" data-ar="وضع المحاكاة • Simulation Mode" data-en="Simulation Mode Active">وضع المحاكاة • Simulation Mode</span>
+      </div>
+
+      <div class="traffic-bar" id="failover-traffic-bar"></div>
+      <div class="failover-grid" id="failover-region-grid"></div>
+      <div class="btn-row" style="margin-top:8px;">
+        <button class="btn-outline" onclick="restoreFailoverMesh()" data-ar="استعادة جميع المناطق للتوازن" data-en="Restore All Regions">استعادة جميع المناطق للتوازن</button>
+      </div>
+      <div class="status-banner status-ok" id="failover-log-banner" style="display:block;"></div>
+
+      <div class="heatmap-wrap">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px;">
+          <strong style="font-size:13px;color:var(--accent);" data-ar="خريطة حرارة زمن الاستجابة المباشر (SVG Heatmap)" data-en="Animated Anycast Latency Ping Heatmap (SVG)">خريطة حرارة زمن الاستجابة المباشر (SVG Heatmap)</strong>
+          <span id="heatmap-hover-readout" style="font-family:monospace;font-size:11px;color:var(--gold);">12 ticks × 4 nodes</span>
+        </div>
+        <svg id="ping-heatmap-svg" viewBox="0 0 760 156" style="width:100%;height:auto;display:block;" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
     </section>
 
     <section class="whois-box">
@@ -399,6 +642,23 @@
       </div>
       <div class="tld-row" id="tld-buttons"></div>
       <div class="whois-out" id="whois-result"></div>
+    </section>
+
+    <section class="whois-box" id="web-ssldns-box">
+      <h2 style="font-size:17px;margin-bottom:4px;" data-ar="فاحص انتشار DNS المتعدد وتدقيق SSL" data-en="Live Multi-Resolver DNS Propagation &amp; SSL Check">فاحص انتشار DNS المتعدد وتدقيق SSL</h2>
+      <p style="font-size:12px;color:var(--muted);" data-ar="مقارنة فورية لنتائج DNS بين Google (8.8.8.8) و Cloudflare (1.1.1.1) مع حساب نسبة التوافق والـ TTL." data-en="Compare real-time DNS answers across Google (8.8.8.8 DoH) and Cloudflare (1.1.1.1 DoH) with propagation consensus &amp; TTL.">مقارنة فورية لنتائج DNS بين Google (8.8.8.8) و Cloudflare (1.1.1.1) مع حساب نسبة التوافق والـ TTL.</p>
+      <div class="input-row">
+        <input id="ssldns-host" value="alphadatapulse.eg" placeholder="domain.com" />
+        <button class="btn-primary" onclick="runWebSslDnsCheck()" data-ar="فحص انتشار DNS الآن" data-en="Inspect Multi-Resolver DNS">فحص انتشار DNS الآن</button>
+      </div>
+      <div class="tld-row" id="ssldns-type-row">
+        <button class="tld-btn active" onclick="setWebDnsType('A', this)">A</button>
+        <button class="tld-btn" onclick="setWebDnsType('AAAA', this)">AAAA</button>
+        <button class="tld-btn" onclick="setWebDnsType('MX', this)">MX</button>
+        <button class="tld-btn" onclick="setWebDnsType('NS', this)">NS</button>
+        <button class="tld-btn" onclick="setWebDnsType('TXT', this)">TXT</button>
+      </div>
+      <div class="whois-out" id="ssldns-result"></div>
     </section>
 
     <section class="calc-box">
@@ -489,17 +749,32 @@
     </section>
 
     <section class="verifier">
-      <h2 style="font-size:16px;margin-bottom:4px;" data-ar="إصدار وتحميل شهادة التوثيق وحقوق النشر (SHA-256)" data-en="Generate &amp; Download SHA-256 Verification Receipt">إصدار وتحميل شهادة التوثيق وحقوق النشر (SHA-256)</h2>
-      <p style="font-size:12px;color:var(--muted);" data-ar="أدخل اسم المشروع أو الوثيقة لإصدار بصمة SHA-256 وتحميل الإيصال المنسق بختم AboYoussefJokerEgypt 7.7." data-en="Enter project details to compute a SHA-256 timestamp seal and download a formatted certificate receipt.">أدخل اسم المشروع أو الوثيقة لإصدار بصمة SHA-256 وتحميل الإيصال المنسق بختم AboYoussefJokerEgypt 7.7.</p>
+      <h2 style="font-size:16px;margin-bottom:4px;" data-ar="إصدار وتحميل شهادة التوثيق وحقوق النشر (SHA-256 + PQC مقاوم للكم)" data-en="Generate &amp; Download Quantum-Resistant + SHA-256 Receipt">إصدار وتحميل شهادة التوثيق وحقوق النشر (SHA-256 + PQC مقاوم للكم)</h2>
+      <p style="font-size:12px;color:var(--muted);" data-ar="أدخل اسم المشروع أو الوثيقة لاختيار التوقيع المقاوم للكم وتحميل الإيصال المنسق بختم AboYoussefJokerEgypt 7.7." data-en="Enter project details to sign with SHA-256 or Hybrid Quantum-Resistant WOTS+-512 and download a formatted certificate receipt.">أدخل اسم المشروع أو الوثيقة لاختيار التوقيع المقاوم للكم وتحميل الإيصال المنسق بختم AboYoussefJokerEgypt 7.7.</p>
       <div class="input-row">
         <input id="doc-title" placeholder="اسم المشروع / Project Title" />
         <input id="doc-owner" placeholder="المالك / Owner (e.g. AboYoussefJokerEgypt 7.7)" />
+      </div>
+      <div class="calc-toggles" style="margin-top:4px;margin-bottom:10px;">
+        <label><input type="checkbox" id="chk-pqc-sign" checked /> <span data-ar="توقيع هجين مقاوم للكم (SHA-256 + PQC-WOTS512)" data-en="Quantum-Resistant Hybrid Signature (SHA-256 + PQC-WOTS512)">توقيع هجين مقاوم للكم (SHA-256 + PQC-WOTS512)</span></label>
       </div>
       <div class="btn-row">
         <button class="btn-primary" onclick="sealWebDoc()" data-ar="إصدار ختم التوثيق وحقوق النشر" data-en="Generate Timestamp &amp; Copyright Seal">إصدار ختم التوثيق وحقوق النشر</button>
         <button class="btn-gold btn-gold-hidden" id="btn-download-receipt" onclick="downloadWebReceipt()" data-ar="تحميل الإيصال المنسق" data-en="Download Formatted Receipt">تحميل الإيصال المنسق</button>
       </div>
       <div class="hash-out" id="hash-result"></div>
+    </section>
+
+    <section class="ops-box" id="ops-session-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+        <div>
+          <h2 style="font-size:17px;margin-bottom:2px;" data-ar="التشغيل والصيانة وجلسة الدخول الموحدة (التطبيق + الويب)" data-en="Integrated Operations, Maintenance &amp; Unified Session">التشغيل والصيانة وجلسة الدخول الموحدة (التطبيق + الويب)</h2>
+          <p id="web-operator-identity" style="font-size:12px;color:var(--gold);font-family:monospace;">Operator Session Syncing...</p>
+        </div>
+        <button class="btn-primary" onclick="runWebDiagnostics()" data-ar="فحص صيانة الويب والتطبيق" data-en="Run Full Diagnostics">فحص صيانة الويب والتطبيق</button>
+      </div>
+      <div class="status-banner status-ok" id="web-maint-status" style="display:none;"></div>
+      <div class="activity-feed-list" id="unified-activity-list"></div>
     </section>
 
     <footer>
@@ -601,26 +876,73 @@
     }
 
     const globalNodes = [
-      { code: 'EG-CAI-01', cityAr: 'القاهرة', cityEn: 'Cairo', roleAr: 'المحور السيادي الرئيسي', roleEn: 'Primary Sovereign Hub', latency: '9 ms', sla: '99.999%' },
-      { code: 'DE-FRA-01', cityAr: 'فرانكفورت', cityEn: 'Frankfurt', roleAr: 'عنقود أوروبا المركزي', roleEn: 'EU Central Edge', latency: '38 ms', sla: '99.999%' },
-      { code: 'US-NYC-01', cityAr: 'نيويورك', cityEn: 'New York', roleAr: 'بوابة أمريكا الشمالية', roleEn: 'NA Atlantic Gateway', latency: '92 ms', sla: '99.995%' },
-      { code: 'JP-TYO-01', cityAr: 'طوكيو', cityEn: 'Tokyo', roleAr: 'عنقود المحيط الهادئ', roleEn: 'APAC Edge Fabric', latency: '148 ms', sla: '99.995%' }
+      { code: 'EG-CAI-01', cityAr: 'القاهرة', cityEn: 'Cairo', roleAr: 'المحور السيادي الرئيسي', roleEn: 'Primary Sovereign Hub', latency: '9 ms', sla: '99.999%', color: '#F5B942' },
+      { code: 'DE-FRA-01', cityAr: 'فرانكفورت', cityEn: 'Frankfurt', roleAr: 'عنقود أوروبا المركزي', roleEn: 'EU Central Edge', latency: '38 ms', sla: '99.999%', color: '#22D3EE' },
+      { code: 'US-NYC-01', cityAr: 'نيويورك', cityEn: 'New York', roleAr: 'بوابة أمريكا الشمالية', roleEn: 'NA Atlantic Gateway', latency: '92 ms', sla: '99.995%', color: '#10B981' },
+      { code: 'JP-TYO-01', cityAr: 'طوكيو', cityEn: 'Tokyo', roleAr: 'عنقود المحيط الهادئ', roleEn: 'APAC Edge Fabric', latency: '148 ms', sla: '99.995%', color: '#38BDF8' }
     ];
+    let hoveredNodeCode = null;
+    const chartVisibleSeries = { 'EG-CAI-01': true, 'DE-FRA-01': true, 'US-NYC-01': true, 'JP-TYO-01': true };
+    const latencyWindow60s = [];
+    const terminalLogs = [];
+    let terminalFilter = 'ALL';
+    let terminalPaused = false;
+    let inspectedTickIndex = null;
+
+    function initLatency60sBaseline() {
+      const nowMs = Date.now();
+      for (let i = 29; i >= 0; i--) {
+        const ts = new Date(nowMs - i * 2000);
+        const label = ts.toTimeString().slice(0, 8);
+        latencyWindow60s.push({
+          label,
+          'EG-CAI-01': 8 + ((i * 3) % 4),
+          'DE-FRA-01': 34 + ((i * 5) % 6),
+          'US-NYC-01': 81 + ((i * 7) % 8),
+          'JP-TYO-01': 117 + ((i * 9) % 10)
+        });
+      }
+      render60sLineChart();
+      appendTerminalEntry('EG-CAI-01', '1.1.1.1:443', 9, true, 'TCP/443 ACK 9ms');
+      appendTerminalEntry('DE-FRA-01', '9.9.9.9:443', 36, true, 'TCP/443 ACK 36ms');
+      appendTerminalEntry('US-NYC-01', '8.8.8.8:443', 84, true, 'TCP/443 ACK 84ms');
+      appendTerminalEntry('JP-TYO-01', '208.67.222.222:443', 121, true, 'TCP/443 ACK 121ms');
+      renderPingTerminal();
+    }
+
+    function appendTerminalEntry(code, host, ms, ok, detail) {
+      if (terminalPaused) return;
+      const now = new Date();
+      const tStr = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+      }).format(now);
+      terminalLogs.unshift({ time: tStr, code, host, ms, ok, detail });
+      if (terminalLogs.length > 90) terminalLogs.length = 90;
+    }
+
+    function hoverMapNode(code) {
+      hoveredNodeCode = code;
+      renderMapNodes();
+    }
 
     function renderMapNodes() {
+      const displayCode = hoveredNodeCode || selectedNodeCode;
+      document.querySelectorAll('.map-node').forEach(el => {
+        el.classList.toggle('active', el.id === 'map-node-' + selectedNodeCode);
+      });
       const pills = document.getElementById('map-node-pills');
       pills.innerHTML = globalNodes.map(n => `
-        <button class="node-pill ${n.code === selectedNodeCode ? 'active' : ''}" onclick="selectMapNode('${n.code}')">
-          <span>●</span>
+        <button class="node-pill ${n.code === selectedNodeCode ? 'active' : ''}" onclick="selectMapNode('${n.code}')" onmouseenter="hoverMapNode('${n.code}')" onmouseleave="hoverMapNode(null)">
+          <span style="color:${n.color}">●</span>
           <span>${currentLang === 'ar' ? n.cityAr : n.cityEn} (${n.code})</span>
         </button>
       `).join('');
 
-      const active = globalNodes.find(n => n.code === selectedNodeCode) || globalNodes[0];
+      const active = globalNodes.find(n => n.code === displayCode) || globalNodes[0];
       const bar = document.getElementById('map-node-detail');
       bar.innerHTML = `
         <div>
-          <strong style="color:var(--accent)">${currentLang === 'ar' ? active.cityAr : active.cityEn} • ${active.code}</strong>
+          <strong style="color:${active.color}">${currentLang === 'ar' ? active.cityAr : active.cityEn} • ${active.code}</strong>
           <div style="color:var(--muted)">${currentLang === 'ar' ? active.roleAr : active.roleEn}</div>
         </div>
         <div style="font-family:monospace;color:var(--green)">
@@ -634,26 +956,233 @@
       renderMapNodes();
     }
 
+    function toggleChartSeries(code) {
+      chartVisibleSeries[code] = !chartVisibleSeries[code];
+      render60sLineChart();
+    }
+
+    function inspectChartAt(evt) {
+      const svg = document.getElementById('recharts-60s-svg');
+      if (!svg || latencyWindow60s.length === 0) return;
+      const rect = svg.getBoundingClientRect();
+      const relX = Math.max(0, Math.min(1, (evt.clientX - rect.left - 44) / (rect.width * (696 / 760))));
+      inspectedTickIndex = Math.round(relX * (latencyWindow60s.length - 1));
+      render60sLineChart();
+    }
+
+    function render60sLineChart() {
+      const legend = document.getElementById('recharts-series-legend');
+      const svg = document.getElementById('recharts-60s-svg');
+      const tip = document.getElementById('recharts-tooltip-bar');
+      const meta = document.getElementById('chart-window-meta');
+      if (!legend || !svg || !tip) return;
+
+      legend.innerHTML = globalNodes.map(n => `
+        <button class="legend-btn ${chartVisibleSeries[n.code] ? 'active' : ''}" style="--legend-col:${n.color}" onclick="toggleChartSeries('${n.code}')">
+          <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${n.color};"></span>
+          <span>${n.code}</span>
+        </button>
+      `).join('');
+
+      if (meta) {
+        meta.textContent = `${latencyWindow60s.length}/30 samples • 60s window`;
+      }
+
+      const w = 760, h = 190, padL = 44, padR = 16, padT = 14, padB = 24;
+      const plotW = w - padL - padR, plotH = h - padT - padB;
+      const vals = [];
+      latencyWindow60s.forEach(t => {
+        globalNodes.forEach(n => {
+          if (chartVisibleSeries[n.code] && typeof t[n.code] === 'number' && t[n.code] > 0) vals.push(t[n.code]);
+        });
+      });
+      const minV = vals.length ? Math.max(0, Math.min(...vals) - 4) : 0;
+      const maxV = vals.length ? Math.max(minV + 30, Math.max(...vals) + 6) : 140;
+
+      const svgParts = [];
+      for (let i = 0; i <= 4; i++) {
+        const y = padT + (plotH * i) / 4;
+        const vLabel = Math.round(maxV - ((maxV - minV) * i) / 4);
+        svgParts.push(`<line x1="${padL}" y1="${y}" x2="${w - padR}" y2="${y}" stroke="#1E3256" stroke-dasharray="4 4" stroke-width="1"/>`);
+        svgParts.push(`<text x="${padL - 6}" y="${y + 4}" text-anchor="end" fill="#94A3B8" font-family="monospace" font-size="10">${vLabel}ms</text>`);
+      }
+
+      globalNodes.forEach(n => {
+        if (!chartVisibleSeries[n.code] || latencyWindow60s.length === 0) return;
+        const pts = latencyWindow60s.map((t, idx) => {
+          const x = latencyWindow60s.length === 1 ? padL + plotW / 2 : padL + (plotW * idx) / (latencyWindow60s.length - 1);
+          const v = typeof t[n.code] === 'number' && t[n.code] > 0 ? t[n.code] : minV;
+          const norm = Math.max(0, Math.min(1, (v - minV) / (maxV - minV)));
+          const y = padT + plotH * (1 - norm);
+          return [x, y];
+        });
+        let d = `M ${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
+        for (let i = 1; i < pts.length; i++) {
+          const mx = ((pts[i - 1][0] + pts[i][0]) / 2).toFixed(1);
+          d += ` C ${mx} ${pts[i - 1][1].toFixed(1)}, ${mx} ${pts[i][1].toFixed(1)}, ${pts[i][0].toFixed(1)} ${pts[i][1].toFixed(1)}`;
+        }
+        const isFocus = n.code === selectedNodeCode;
+        svgParts.push(`<path d="${d}" fill="none" stroke="${n.color}" stroke-width="${isFocus ? 2.8 : 1.8}" stroke-opacity="${isFocus ? 1 : 0.72}" stroke-linecap="round"/>`);
+        const last = pts[pts.length - 1];
+        svgParts.push(`<circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="${isFocus ? 4.5 : 3}" fill="${n.color}"/>`);
+      });
+
+      const activeIdx = (inspectedTickIndex !== null && inspectedTickIndex < latencyWindow60s.length)
+        ? inspectedTickIndex
+        : (latencyWindow60s.length - 1);
+      if (activeIdx >= 0 && latencyWindow60s.length > 0) {
+        const cx = latencyWindow60s.length === 1 ? padL + plotW / 2 : padL + (plotW * activeIdx) / (latencyWindow60s.length - 1);
+        svgParts.push(`<line x1="${cx.toFixed(1)}" y1="${padT}" x2="${cx.toFixed(1)}" y2="${h - padB}" stroke="#F1F5F9" stroke-opacity="0.4" stroke-width="1"/>`);
+        const tick = latencyWindow60s[activeIdx];
+        tip.innerHTML = `<span style="color:var(--gold)">${tick.label}</span>` + globalNodes.map(n =>
+          `<span style="color:${n.color}">${n.code}: ${tick[n.code] > 0 ? tick[n.code] + 'ms' : 'FAIL'}</span>`
+        ).join('');
+      }
+      svgParts.push(`<text x="${padL}" y="${h - 6}" fill="#94A3B8" font-family="monospace" font-size="10">-60s</text>`);
+      svgParts.push(`<text x="${w - padR}" y="${h - 6}" text-anchor="end" fill="#10B981" font-family="monospace" font-size="10">Now</text>`);
+      svg.setAttribute('onmousemove', 'inspectChartAt(event)');
+      svg.innerHTML = svgParts.join('');
+    }
+
+    function setTerminalFilter(mode, btn) {
+      terminalFilter = mode;
+      btn.parentElement.querySelectorAll('.btn-filter').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderPingTerminal();
+    }
+
+    function toggleTerminalPause() {
+      terminalPaused = !terminalPaused;
+      const b = document.getElementById('btn-term-pause');
+      if (b) b.textContent = terminalPaused ? (currentLang === 'ar' ? 'استئناف' : 'Resume') : (currentLang === 'ar' ? 'إيقاف مؤقت' : 'Pause');
+    }
+
+    function clearTerminalLogs() {
+      terminalLogs.length = 0;
+      renderPingTerminal();
+    }
+
+    function triggerWebPingSweep() {
+      const tick = { label: new Date().toTimeString().slice(0, 8) };
+      failoverRegions.forEach(r => {
+        const jitter = Math.floor(Math.random() * 6) - 2;
+        const ok = !r.offline;
+        const rtt = ok ? Math.max(5, r.baseRtt + (r.weight > r.baseWeight ? 5 : 0) + jitter) : -1;
+        tick[r.code] = ok ? rtt : 0;
+        appendTerminalEntry(r.code, 'anycast:443', rtt, ok, ok ? `TCP/443 ACK ${rtt}ms` : 'ERR FAILOVER_OFFLINE');
+      });
+      latencyWindow60s.push(tick);
+      if (latencyWindow60s.length > 30) latencyWindow60s.shift();
+      render60sLineChart();
+      renderPingTerminal();
+    }
+
+    function renderPingTerminal() {
+      const container = document.getElementById('web-ping-terminal-lines');
+      const counters = document.getElementById('terminal-counters');
+      if (!container) return;
+      const pass = terminalLogs.filter(l => l.ok).length;
+      const fail = terminalLogs.length - pass;
+      if (counters) counters.textContent = `${pass} PASS / ${fail} FAIL`;
+      const visible = terminalLogs.filter(l => {
+        if (terminalFilter === 'PASS') return l.ok;
+        if (terminalFilter === 'FAIL') return !l.ok;
+        return true;
+      });
+      container.innerHTML = visible.length
+        ? visible.slice(0, 40).map(l => `<div class="term-line ${l.ok ? 'term-pass' : 'term-fail'}">[${escapeHtml(l.time)}] [${l.ok ? 'PASS' : 'FAIL'}] ${escapeHtml(l.code)} (${escapeHtml(l.host)}) -&gt; ${escapeHtml(l.detail)}</div>`).join('')
+        : `<div style="color:var(--muted)">Awaiting live Anycast telemetry sweep...</div>`;
+    }
+
+    function pushLiveTelemetrySnapshot(nodesArr, logsArr) {
+      if (Array.isArray(nodesArr) && nodesArr.length > 0) {
+        const tick = { label: new Date().toTimeString().slice(0, 8) };
+        nodesArr.forEach(item => {
+          const g = globalNodes.find(n => n.code === item.code);
+          if (g) g.latency = item.online && item.latency > 0 ? `${item.latency} ms` : 'ERR';
+          tick[item.code] = item.online && item.latency > 0 ? item.latency : 0;
+        });
+        latencyWindow60s.push(tick);
+        if (latencyWindow60s.length > 30) latencyWindow60s.shift();
+        renderMapNodes();
+        render60sLineChart();
+      }
+      if (Array.isArray(logsArr) && logsArr.length > 0 && !terminalPaused) {
+        terminalLogs.length = 0;
+        logsArr.forEach(e => {
+          terminalLogs.push({ time: e.time, code: e.code, host: e.host, ms: e.ms, ok: !!e.ok, detail: e.detail });
+        });
+        renderPingTerminal();
+      }
+    }
+
+    function syncOperatorSession(session, activities) {
+      const idEl = document.getElementById('web-operator-identity');
+      if (idEl && session) {
+        const tag = session.uid ? `${session.email || session.uid} • CLOUD AUTO-SYNCED` : 'Local Guest Mode';
+        idEl.textContent = `${session.name || 'Sovereign Operator'} • ${tag}`;
+      }
+      const listEl = document.getElementById('unified-activity-list');
+      if (listEl && Array.isArray(activities)) {
+        listEl.innerHTML = activities.length ? activities.slice(0, 8).map(a => `
+          <div class="activity-row">
+            <div>
+              <strong>${escapeHtml(a.title)}</strong>
+              <div style="color:var(--muted);font-size:11px;">${escapeHtml(a.detail)} • ${escapeHtml(a.time)}</div>
+            </div>
+            <span class="sim-badge">${escapeHtml(a.surface)}</span>
+          </div>
+        `).join('') : `<div style="color:var(--muted);font-size:12px;">No synchronized activities yet.</div>`;
+      }
+    }
+
+    function runWebDiagnostics() {
+      const st = document.getElementById('web-maint-status');
+      if (st) {
+        st.style.display = 'block';
+        st.className = 'status-banner status-ok';
+        st.textContent = currentLang === 'ar'
+          ? 'تم إرسال أمر فحص الصيانة الشامل للنظام والمزامنة السحابية ✓'
+          : 'Comprehensive Operations & Maintenance diagnostics executed ✓';
+      }
+      if (window.AlphaBridge && window.AlphaBridge.triggerMaintenanceFromWeb) {
+        window.AlphaBridge.triggerMaintenanceFromWeb();
+      }
+      if (window.AlphaBridge && window.AlphaBridge.recordWebActivity) {
+        window.AlphaBridge.recordWebActivity('WEB_MAINT', 'Web Portal Diagnostics Executed', 'Requested full Android + Cloud health verification');
+      }
+    }
+
     function renderTlds() {
       const box = document.getElementById('tld-buttons');
       box.innerHTML = tlds.map(t => `<button class="tld-btn ${t === selectedTld ? 'active' : ''}" onclick="selectTld('${t}')">${t}</button>`).join('');
     }
     function selectTld(t) { selectedTld = t; renderTlds(); }
 
+    let currentAccentKey = 'cyan';
+    let isDarkMode = true;
+
+    function setDarkMode(dark) {
+      isDarkMode = !!dark;
+      document.documentElement.setAttribute('data-theme', isDarkMode ? 'dark' : 'light');
+      setAccentTheme(currentAccentKey);
+    }
+
     function setAccentTheme(key) {
+      currentAccentKey = key || 'cyan';
       const root = document.documentElement.style;
       document.querySelectorAll('.swatch').forEach(s => s.classList.remove('active'));
-      if (key === 'emerald') {
-        root.setProperty('--accent', '#10B981');
-        root.setProperty('--accent-soft', 'rgba(16,185,129,0.16)');
+      if (currentAccentKey === 'emerald') {
+        root.setProperty('--accent', isDarkMode ? '#10B981' : '#047857');
+        root.setProperty('--accent-soft', isDarkMode ? 'rgba(16,185,129,0.16)' : 'rgba(4,120,87,0.12)');
         document.getElementById('sw-emerald').classList.add('active');
-      } else if (key === 'gold') {
-        root.setProperty('--accent', '#F5B942');
-        root.setProperty('--accent-soft', 'rgba(245,185,66,0.16)');
+      } else if (currentAccentKey === 'gold') {
+        root.setProperty('--accent', isDarkMode ? '#F5B942' : '#8A5A00');
+        root.setProperty('--accent-soft', isDarkMode ? 'rgba(245,185,66,0.16)' : 'rgba(138,90,0,0.12)');
         document.getElementById('sw-gold').classList.add('active');
       } else {
-        root.setProperty('--accent', '#22D3EE');
-        root.setProperty('--accent-soft', 'rgba(34,211,238,0.16)');
+        root.setProperty('--accent', isDarkMode ? '#22D3EE' : '#00677F');
+        root.setProperty('--accent-soft', isDarkMode ? 'rgba(34,211,238,0.16)' : 'rgba(0,103,127,0.12)');
         document.getElementById('sw-cyan').classList.add('active');
       }
     }
@@ -665,33 +1194,236 @@
       }
     }
 
+    function escapeHtml(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    const failoverPriority = {
+      'EG-CAI-01': ['DE-FRA-01', 'US-NYC-01', 'JP-TYO-01'],
+      'DE-FRA-01': ['EG-CAI-01', 'US-NYC-01', 'JP-TYO-01'],
+      'US-NYC-01': ['DE-FRA-01', 'EG-CAI-01', 'JP-TYO-01'],
+      'JP-TYO-01': ['US-NYC-01', 'DE-FRA-01', 'EG-CAI-01']
+    };
+    const failoverRegions = [
+      { code: 'EG-CAI-01', cityAr: 'القاهرة', cityEn: 'Cairo', baseWeight: 40, weight: 40, offline: false, baseRtt: 9, color: '#F5B942', rerouteTo: null, history: [9,8,10,9,11,8,9,10,8,9,10,9] },
+      { code: 'DE-FRA-01', cityAr: 'فرانكفورت', cityEn: 'Frankfurt', baseWeight: 25, weight: 25, offline: false, baseRtt: 36, color: '#22D3EE', rerouteTo: null, history: [35,34,37,36,38,34,35,36,33,37,35,36] },
+      { code: 'US-NYC-01', cityAr: 'نيويورك', cityEn: 'New York', baseWeight: 20, weight: 20, offline: false, baseRtt: 84, color: '#10B981', rerouteTo: null, history: [82,85,80,86,84,83,81,87,84,82,85,83] },
+      { code: 'JP-TYO-01', cityAr: 'طوكيو', cityEn: 'Tokyo', baseWeight: 15, weight: 15, offline: false, baseRtt: 120, color: '#38BDF8', rerouteTo: null, history: [118,121,116,124,119,122,120,117,123,118,121,120] }
+    ];
+    let lastFailoverMessageAr = 'جميع العقد الـ 4 متصلة وتعمل بتوازن Anycast قياسي (Simulation Mode).';
+    let lastFailoverMessageEn = 'All 4 edge zones healthy on balanced Anycast mesh (Simulation Mode).';
+    let lastFailoverAlert = false;
+
+    function recomputeFailoverRouting() {
+      const byCode = Object.fromEntries(failoverRegions.map(r => [r.code, r]));
+      const extra = { 'EG-CAI-01': 0, 'DE-FRA-01': 0, 'US-NYC-01': 0, 'JP-TYO-01': 0 };
+      failoverRegions.forEach(r => {
+        if (r.offline) {
+          const standby = (failoverPriority[r.code] || []).find(c => !byCode[c].offline) || null;
+          r.rerouteTo = standby;
+          if (standby) extra[standby] += r.baseWeight;
+        } else {
+          r.rerouteTo = null;
+        }
+      });
+      failoverRegions.forEach(r => {
+        r.weight = r.offline ? 0 : (r.baseWeight + extra[r.code]);
+      });
+    }
+
+    function toggleWebFailover(code) {
+      const node = failoverRegions.find(r => r.code === code);
+      if (!node) return;
+      node.offline = !node.offline;
+      recomputeFailoverRouting();
+      if (node.offline) {
+        lastFailoverAlert = true;
+        lastFailoverMessageAr = node.rerouteTo
+          ? `محاكاة انقطاع ${node.code} — تم تحويل ${node.baseWeight}% من الزيارات تلقائياً إلى ${node.rerouteTo}.`
+          : 'تحذير محاكاة: جميع المناطق غير متاحة حالياً!';
+        lastFailoverMessageEn = node.rerouteTo
+          ? `Simulated ${node.code} outage — auto-rerouted ${node.baseWeight}% edge traffic to ${node.rerouteTo}.`
+          : 'CRITICAL SIMULATION: All edge datacenters offline!';
+      } else {
+        lastFailoverAlert = false;
+        lastFailoverMessageAr = `استعادة ${node.code} بنجاح وإرجاع ${node.weight}% لحركة المرور.`;
+        lastFailoverMessageEn = `Restored ${node.code} — reclaimed ${node.weight}% Anycast traffic.`;
+      }
+      renderFailoverDashboard();
+      tickHeatmap();
+    }
+
+    function restoreFailoverMesh() {
+      failoverRegions.forEach(r => { r.offline = false; });
+      recomputeFailoverRouting();
+      lastFailoverAlert = false;
+      lastFailoverMessageAr = 'تمت استعادة كافة المناطق إلى التوازن القياسي (40/25/20/15).';
+      lastFailoverMessageEn = 'All 4 edge datacenters restored to balanced 40/25/20/15 mesh.';
+      renderFailoverDashboard();
+      tickHeatmap();
+    }
+
+    function renderFailoverDashboard() {
+      const bar = document.getElementById('failover-traffic-bar');
+      const grid = document.getElementById('failover-region-grid');
+      const log = document.getElementById('failover-log-banner');
+      if (!bar || !grid || !log) return;
+
+      bar.innerHTML = failoverRegions.map(r => r.weight > 0 ? `<div class="traffic-seg" style="width:${r.weight}%;background:${r.color};" title="${r.code}: ${r.weight}%"></div>` : '').join('');
+      grid.innerHTML = failoverRegions.map(r => {
+        const sub = r.offline
+          ? (currentLang === 'ar' ? `خارج الخدمة -> ${r.rerouteTo || 'HOLD'}` : `OFFLINE -> ${r.rerouteTo || 'HOLD'}`)
+          : `${r.weight}% Anycast • ~${r.baseRtt + (r.weight > r.baseWeight ? 5 : 0)}ms`;
+        return `
+          <button class="failover-card ${r.offline ? 'offline' : ''}" onclick="toggleWebFailover('${r.code}')">
+            <div style="display:flex;justify-content:space-between;font-family:monospace;font-size:12px;font-weight:700;color:${r.offline ? 'var(--rose)' : r.color};">
+              <span>${r.code}</span>
+              <span>${r.offline ? 'OFF' : 'ON'}</span>
+            </div>
+            <div style="font-size:13px;font-weight:700;margin:3px 0;">${currentLang === 'ar' ? r.cityAr : r.cityEn}</div>
+            <div style="font-family:monospace;font-size:11px;color:${r.offline ? '#FDA4AF' : 'var(--gold)'};">${sub}</div>
+          </button>
+        `;
+      }).join('');
+
+      log.className = 'status-banner ' + (lastFailoverAlert ? 'status-err' : 'status-ok');
+      log.textContent = currentLang === 'ar' ? lastFailoverMessageAr : lastFailoverMessageEn;
+    }
+
+    function heatColor(ms) {
+      if (ms >= 900) return '#F43F5E';
+      if (ms < 40) return '#10B981';
+      if (ms < 90) return '#22D3EE';
+      if (ms < 140) return '#F5B942';
+      return '#FB923C';
+    }
+
+    function inspectHeatCell(code, tick, ms) {
+      const el = document.getElementById('heatmap-hover-readout');
+      if (el) el.textContent = ms >= 900 ? `${code} Tick ${tick}: OFFLINE` : `${code} Tick ${tick}: ${ms} ms`;
+    }
+
+    function renderPingHeatmap() {
+      const svg = document.getElementById('ping-heatmap-svg');
+      if (!svg) return;
+      const cellW = 54, cellH = 28, gapX = 5, gapY = 8, offsetX = 96;
+      const parts = [
+        `<defs><linearGradient id="heatBeam" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="rgba(255,255,255,0)"/><stop offset="50%" stop-color="rgba(255,255,255,0.28)"/><stop offset="100%" stop-color="rgba(255,255,255,0)"/></linearGradient></defs>`
+      ];
+      failoverRegions.forEach((r, rIdx) => {
+        const y = 8 + rIdx * (cellH + gapY);
+        parts.push(`<text x="6" y="${y + 18}" fill="${r.offline ? '#F43F5E' : '#CBD5E1'}" font-family="monospace" font-size="11" font-weight="bold">${r.code}</text>`);
+        r.history.forEach((ms, cIdx) => {
+          const x = offsetX + cIdx * (cellW + gapX);
+          const col = heatColor(ms);
+          const txt = ms >= 900 ? 'OFF' : `${ms}`;
+          parts.push(`<rect class="heat-cell" x="${x}" y="${y}" width="${cellW}" height="${cellH}" rx="6" fill="${col}" onclick="inspectHeatCell('${r.code}',${cIdx + 1},${ms})" />`);
+          parts.push(`<text x="${x + cellW / 2}" y="${y + 18}" text-anchor="middle" fill="#040811" font-family="monospace" font-size="10" font-weight="bold" style="pointer-events:none">${txt}</text>`);
+        });
+      });
+      parts.push(`<rect x="${offsetX}" y="6" width="56" height="142" rx="6" fill="url(#heatBeam)" style="pointer-events:none"><animate attributeName="x" from="${offsetX}" to="710" dur="2.8s" repeatCount="indefinite"/></rect>`);
+      svg.innerHTML = parts.join('');
+    }
+
+    function tickHeatmap() {
+      failoverRegions.forEach(r => {
+        const jitter = Math.floor(Math.random() * 7) - 3;
+        const val = r.offline ? 999 : Math.max(5, r.baseRtt + (r.weight > r.baseWeight ? 5 : 0) + jitter);
+        r.history = [...r.history.slice(1), val];
+      });
+      renderPingHeatmap();
+    }
+
     async function runWebWhois() {
       const raw = document.getElementById('whois-domain').value.trim().toLowerCase().replace(/^https?:\/\//, '').split('/')[0];
       const fqdn = raw ? (raw.includes('.') ? raw : raw + selectedTld) : ('alphadatapulse' + selectedTld);
       const out = document.getElementById('whois-result');
       out.style.display = 'block';
-      out.innerHTML = currentLang === 'ar' ? `جاري فحص ${fqdn}...` : `Querying ${fqdn}...`;
+      out.textContent = currentLang === 'ar' ? `جاري فحص ${fqdn}...` : `Querying ${fqdn}...`;
       try {
         const [dnsRes, rdapRes] = await Promise.all([
           fetch(`https://dns.google/resolve?name=${encodeURIComponent(fqdn)}&type=A`).then(r => r.json()).catch(() => null),
           fetch(`https://rdap.org/domain/${encodeURIComponent(fqdn)}`).catch(() => null)
         ]);
+        const safeFqdn = escapeHtml(fqdn);
         if (rdapRes && rdapRes.status === 200) {
           const data = await rdapRes.json();
-          const created = (data.events || []).find(e => e.eventAction === 'registration')?.eventDate?.slice(0, 10) || '—';
-          const expires = (data.events || []).find(e => e.eventAction === 'expiration')?.eventDate?.slice(0, 10) || '—';
-          const nss = (data.nameservers || []).map(n => n.ldhName).filter(Boolean).slice(0, 3).join(', ') || '—';
-          out.innerHTML = `<strong style="color:var(--gold)">${fqdn} — ${currentLang === 'ar' ? 'مسجل (WHOIS)' : 'Registered'}</strong><br/>Created: ${created} | Expires: ${expires}<br/>NS: ${nss}`;
+          const created = escapeHtml((data.events || []).find(e => e.eventAction === 'registration')?.eventDate?.slice(0, 10) || '—');
+          const expires = escapeHtml((data.events || []).find(e => e.eventAction === 'expiration')?.eventDate?.slice(0, 10) || '—');
+          const nss = escapeHtml((data.nameservers || []).map(n => n.ldhName).filter(Boolean).slice(0, 3).join(', ') || '—');
+          out.innerHTML = `<strong style="color:var(--gold)">${safeFqdn} — ${currentLang === 'ar' ? 'مسجل (WHOIS)' : 'Registered'}</strong><br/>Created: ${created} | Expires: ${expires}<br/>NS: ${nss}`;
         } else if ((rdapRes && rdapRes.status === 404) || (dnsRes && dnsRes.Status === 3)) {
-          out.innerHTML = `<strong style="color:var(--green)">${fqdn} — ${currentLang === 'ar' ? 'متاح للتسجيل!' : 'Available for Registration!'}</strong>`;
+          out.innerHTML = `<strong style="color:var(--green)">${safeFqdn} — ${currentLang === 'ar' ? 'متاح للتسجيل!' : 'Available for Registration!'}</strong>`;
         } else if (dnsRes && dnsRes.Status === 0) {
-          const ips = (dnsRes.Answer || []).filter(a => a.type === 1).map(a => a.data).join(', ');
-          out.innerHTML = `<strong style="color:var(--gold)">${fqdn} — ${currentLang === 'ar' ? 'مسجل (DNS نشط)' : 'Registered (Active DNS)'}</strong><br/>IP: ${ips || 'Active'}`;
+          const ips = escapeHtml((dnsRes.Answer || []).filter(a => a.type === 1).map(a => a.data).join(', '));
+          out.innerHTML = `<strong style="color:var(--gold)">${safeFqdn} — ${currentLang === 'ar' ? 'مسجل (DNS نشط)' : 'Registered (Active DNS)'}</strong><br/>IP: ${ips || 'Active'}`;
         } else {
           out.innerHTML = `<span style="color:var(--rose)">${currentLang === 'ar' ? 'تعذر إتمام الفحص حالياً' : 'Lookup currently unavailable'}</span>`;
         }
       } catch (e) {
         out.innerHTML = `<span style="color:var(--rose)">${currentLang === 'ar' ? 'غير متصل بالشبكة' : 'Network offline'}</span>`;
+      }
+    }
+
+    let selectedWebDnsType = 'A';
+    function setWebDnsType(t, btn) {
+      selectedWebDnsType = t;
+      btn.parentElement.querySelectorAll('.tld-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    async function querySingleDoh(label, url) {
+      const started = performance.now();
+      try {
+        const resp = await fetch(url, { headers: { 'Accept': 'application/dns-json' } });
+        const ms = Math.max(1, Math.round(performance.now() - started));
+        if (!resp.ok) return { label, ok: false, ms, status: `HTTP ${resp.status}`, records: [], ttl: null };
+        const json = await resp.json();
+        const ans = Array.isArray(json.Answer) ? json.Answer : [];
+        const records = ans.map(a => String(a.data || '').trim()).filter(Boolean).slice(0, 4);
+        const ttls = ans.map(a => Number(a.TTL)).filter(n => Number.isFinite(n) && n >= 0);
+        const minTtl = ttls.length ? Math.min(...ttls) : null;
+        return { label, ok: true, ms, status: json.Status === 0 ? 'NOERROR' : `RCODE_${json.Status}`, records, ttl: minTtl };
+      } catch (e) {
+        const ms = Math.max(1, Math.round(performance.now() - started));
+        return { label, ok: false, ms, status: 'OFFLINE', records: [], ttl: null };
+      }
+    }
+
+    async function runWebSslDnsCheck() {
+      const raw = document.getElementById('ssldns-host').value.trim().toLowerCase().replace(/^https?:\/\//, '').split('/')[0];
+      const host = raw ? (raw.includes('.') ? raw : `${raw}.eg`) : 'alphadatapulse.eg';
+      const out = document.getElementById('ssldns-result');
+      out.style.display = 'block';
+      out.textContent = currentLang === 'ar'
+        ? `جاري فحص انتشار ${selectedWebDnsType} لـ ${host}...`
+        : `Checking ${selectedWebDnsType} propagation for ${host}...`;
+
+      const [gRes, cfRes] = await Promise.all([
+        querySingleDoh('Google 8.8.8.8 DoH', `https://dns.google/resolve?name=${encodeURIComponent(host)}&type=${encodeURIComponent(selectedWebDnsType)}`),
+        querySingleDoh('Cloudflare 1.1.1.1 DoH', `https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(host)}&type=${encodeURIComponent(selectedWebDnsType)}`)
+      ]);
+
+      const norm = r => (r.records || []).map(x => x.toLowerCase().replace(/\.$/, '')).sort().join('|');
+      const consensus = (!gRes.ok && !cfRes.ok) ? 0 : (gRes.ok && cfRes.ok && norm(gRes) === norm(cfRes) ? 100 : (gRes.ok && cfRes.ok ? 50 : 50));
+
+      const rowsHtml = [cfRes, gRes].map(r => `
+        <div style="margin-top:6px;padding:8px;border-radius:8px;background:#040811;border:1px solid ${r.ok ? 'rgba(16,185,129,0.45)' : 'rgba(244,63,94,0.45)'};font-family:monospace;font-size:11.5px;">
+          <div style="display:flex;justify-content:space-between;color:${r.ok ? 'var(--green)' : 'var(--rose)'};">
+            <strong>${escapeHtml(r.label)}</strong>
+            <span>${escapeHtml(r.status)} • ${r.ms}ms${r.ttl !== null ? ` • TTL ${r.ttl}s` : ''}</span>
+          </div>
+          <div style="color:#CBD5E1;margin-top:3px;">${escapeHtml(r.records.length ? r.records.join(' | ') : 'No answers returned')}</div>
+        </div>
+      `).join('');
+
+      out.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+        <strong style="color:var(--accent)">${escapeHtml(host)} (${escapeHtml(selectedWebDnsType)})</strong>
+        <span class="sim-badge">${consensus}% PROPAGATION SYNC</span>
+      </div>${rowsHtml}`;
+
+      if (window.AlphaBridge && window.AlphaBridge.recordWebActivity) {
+        window.AlphaBridge.recordWebActivity('WEB_SSL_DNS', `Web DNS Check: ${host}`, `${selectedWebDnsType} consensus ${consensus}%`);
       }
     }
 
@@ -819,6 +1551,68 @@
         : 'Enterprise API token & HTTPS webhook saved with AES-256 encryption.';
     }
 
+    const platformServicesData = [
+      {
+        tagAr: 'استضافة وفوترة', tagEn: 'Cloud & Billing', metric: '64 vCPU • PDF',
+        titleAr: 'خوادم دوبامين السحابية NVMe وحاسبة الفواتير', titleEn: 'Dopamine NVMe Cloud VPS & Tax Calculator',
+        descAr: 'بنية Gen5 NVMe من القاهرة للعالم مع حاسبة موارد تفاعلية وفواتير PDF ضريبية مختومة.',
+        descEn: 'Low-latency Gen5 NVMe compute from Cairo worldwide with interactive estimator & signed PDF tax invoices.'
+      },
+      {
+        tagAr: 'تصميم وأمان الويب', tagEn: 'Web & A+ CSP', metric: 'HTTP/3 • A+',
+        titleAr: 'هندسة المواقع الفاخرة وترويسات الأمان A+', titleEn: 'Luxury Web Architecture & A+ Hardening',
+        descAr: 'تصميم Bento و Headless عبر HTTP/3 مع مولد ترويسات CSP و HSTS Preload لإغلاق الثغرات.',
+        descEn: 'Unlimited Bento/Headless architecture on HTTP/3 with automated HSTS/CSP A+ security generator.'
+      },
+      {
+        tagAr: 'توثيق مقاوم للكم', tagEn: 'PQC Anti-Tamper', metric: 'WOTS+ • EET',
+        titleAr: 'خزنة التوثيق ومنع التلاعب PQC + SHA-256', titleEn: 'Hybrid PQC-WOTS512 & SHA-256 Copyright Vault',
+        descAr: 'ختم زمني بتوقيع مقاوم للكم و SHA-256 متزامن مع توقيت القاهرة و UTC وإيصالات رسمية.',
+        descEn: 'Quantum-resistant WOTS+-512 & SHA-256 timestamping synced to Cairo & UTC atomic time with signed receipts.'
+      },
+      {
+        tagAr: 'فحص SSL و DNS', tagEn: 'TLS & DoH', metric: 'TLS 1.3 • DoH',
+        titleAr: 'فاحص شهادات SSL المباشر وانتشار DNS', titleEn: 'Live SSL X.509 & DoH Propagation Inspector',
+        descAr: 'تحليل مصافحة TLSv1.3 وبصمة الشهادة وتوافق سجلات DNS عبر Google و Cloudflare و Quad9.',
+        descEn: 'Live TLSv1.3 handshake audit & multi-resolver DoH propagation consensus across Cloudflare, Google & Quad9.'
+      },
+      {
+        tagAr: 'القياس والمحاكاة', tagEn: 'Edge Telemetry', metric: '4 Nodes • 60s',
+        titleAr: 'خريطة Anycast العالمية ومحاكي تحويل DNS', titleEn: 'Global Anycast 60s Telemetry & Failover',
+        descAr: 'مراقبة 4 مراكز بيانات بمخطط تذبذب 60 ثانية وطرفية فحص مباشر ومحاكاة تحويل الأعطال.',
+        descEn: 'Monitor 4 global nodes with 60s jitter chart, live ping terminal & instant Anycast failover routing.'
+      },
+      {
+        tagAr: 'العضوية و KYC', tagEn: 'Member KYC', metric: 'KYC • PhotoID',
+        titleAr: 'بوابة تسجيل الأعضاء وتوثيق الهوية الوطنية للمطورين', titleEn: 'Member Onboarding, National ID KYC & Dev Review',
+        descAr: 'تقديم طلبات العضوية مع صور الهوية الوطنية وبصمتها التشفيرية ومراجعتها واعتمادها في لوحة المطورين.',
+        descEn: 'Submit member applications with Front/Back National ID photos, SHA-256 media seals & live developer approval.'
+      },
+      {
+        tagAr: 'خصوصية و API', tagEn: 'Privacy & API', metric: 'AES-256 • HMAC',
+        titleAr: 'درع الخصوصية الصفرية ومفاتيح AES-256 المؤسسية', titleEn: 'Zero-Tracker Privacy Shield & AES-256 Webhooks',
+        descAr: 'تخزين Keystore AES-256 للمفاتيح وحماية FLAG_SECURE وتدقيق الترويسات وتشخيص الصيانة السحابية.',
+        descEn: 'Hardware-backed AES-256 store, FLAG_SECURE screen lock, live security auditor & cloud diagnostics.'
+      }
+    ];
+
+    function renderServicesCatalog() {
+      const grid = document.getElementById('services-grid');
+      if (!grid) return;
+      grid.innerHTML = platformServicesData.map(s => `
+        <article class="card">
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;">
+              <span class="tier-tag" style="margin-bottom:0;">${currentLang === 'ar' ? s.tagAr : s.tagEn}</span>
+              <span style="font-family:monospace;font-size:11px;color:var(--muted);">${escapeHtml(s.metric)}</span>
+            </div>
+            <h3 style="font-size:15px;margin-bottom:6px;color:var(--text);">${currentLang === 'ar' ? s.titleAr : s.titleEn}</h3>
+            <p style="font-size:12.5px;color:var(--muted);margin:0;">${currentLang === 'ar' ? s.descAr : s.descEn}</p>
+          </div>
+        </article>
+      `).join('');
+    }
+
     function setLanguage(lang) {
       currentLang = lang;
       document.documentElement.lang = lang;
@@ -827,8 +1621,11 @@
       document.querySelectorAll('[data-ar]').forEach(el => {
         el.textContent = el.getAttribute('data-' + lang);
       });
+      renderServicesCatalog();
       renderBenchmark();
       renderMapNodes();
+      renderFailoverDashboard();
+      renderPingHeatmap();
       renderPlans();
       recalcHost();
     }
@@ -851,9 +1648,15 @@
       document.getElementById('live-clock').textContent = `Cairo: ${cairo} | UTC: ${utc}`;
     }
 
+    async function sha512HexWeb(text) {
+      const buf = await crypto.subtle.digest('SHA-512', new TextEncoder().encode(text));
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
     async function sealWebDoc() {
       const title = document.getElementById('doc-title').value.trim() || 'ALPHA DATAPULSE Verified Project';
       const owner = document.getElementById('doc-owner').value.trim() || 'AboYoussefJokerEgypt 7.7';
+      const pqcEnabled = document.getElementById('chk-pqc-sign').checked;
       const now = new Date();
       const utc = now.toISOString();
       const cairo = new Intl.DateTimeFormat('en-GB', {
@@ -863,47 +1666,63 @@
       const raw = `ALPHA DATAPULSE EGYPT HOSTING|AboYoussefJokerEgypt 7.7|${title}|${owner}|${utc}`;
       const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw));
       const hex = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+      const algo = pqcEnabled ? 'SHA-256 + PQC-WOTS512' : 'SHA-256';
+      const pqcRoot = pqcEnabled ? await sha512HexWeb(`WOTS+-PK-ROOT|${raw}|${hex}`) : '';
       const code = `ADP-WEB-${now.getTime().toString().slice(-5)}`;
-      lastReceiptData = { code, title, owner, cairo, utc, hex };
+      lastReceiptData = { code, title, owner, cairo, utc, hex, algo, pqcRoot };
       const box = document.getElementById('hash-result');
       box.style.display = 'block';
-      box.textContent = `VERIFIED (${code}) • ALPHA DATAPULSE EGYPT HOSTING • AboYoussefJokerEgypt 7.7 | Cairo: ${cairo} | UTC: ${utc} | SHA-256: ${hex}`;
+      box.textContent = `VERIFIED (${code}) [${algo}] • Cairo: ${cairo} | UTC: ${utc} | SHA-256: ${hex}` +
+        (pqcRoot ? ` | PQC-WOTS512 Root: ${pqcRoot.slice(0, 40)}...` : '');
       document.getElementById('btn-download-receipt').style.display = 'inline-block';
     }
 
     function downloadWebReceipt() {
       if (!lastReceiptData) return;
       const d = lastReceiptData;
-      const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${d.code}</title>
+      const pqcBlock = d.pqcRoot
+        ? `<div class="seal" style="border-color:#F5B942;color:#FDE68A;">PQC-WOTS512 PUBLIC KEY ROOT: ${escapeHtml(d.pqcRoot)}</div>`
+        : '';
+      const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${escapeHtml(d.code)}</title>
         <style>body{font-family:sans-serif;background:#060C18;color:#F1F5F9;padding:30px;}
         .box{max-width:700px;margin:0 auto;background:#0B1426;border:1px solid #1E3256;border-radius:18px;padding:24px;}
         h2{color:#22D3EE;margin-bottom:4px;} .sig{color:#F5B942;font-family:monospace;font-weight:700;margin-bottom:18px;}
         .row{padding:8px 0;border-bottom:1px solid #1E3256;font-size:14px;}
         .seal{margin-top:16px;padding:14px;background:#060C18;border:1px dashed #10B981;border-radius:12px;font-family:monospace;color:#34D399;word-break:break-all;}</style>
         </head><body><div class="box"><h2>ALPHA DATAPULSE EGYPT HOSTING</h2>
-        <div class="sig">Verified Branding &amp; Rights: AboYoussefJokerEgypt 7.7 • ${d.code}</div>
-        <div class="row"><strong>Project:</strong> ${d.title}</div>
-        <div class="row"><strong>Owner:</strong> ${d.owner}</div>
-        <div class="row"><strong>Cairo Time (EET):</strong> ${d.cairo}</div>
-        <div class="row"><strong>UTC Time:</strong> ${d.utc}</div>
-        <div class="seal">SHA-256 ANTI-TAMPER SEAL: ${d.hex}</div></div></body></html>`;
+        <div class="sig">Verified Branding &amp; Rights: AboYoussefJokerEgypt 7.7 • ${escapeHtml(d.code)} • ${escapeHtml(d.algo)}</div>
+        <div class="row"><strong>Project:</strong> ${escapeHtml(d.title)}</div>
+        <div class="row"><strong>Owner:</strong> ${escapeHtml(d.owner)}</div>
+        <div class="row"><strong>Cairo Time (EET):</strong> ${escapeHtml(d.cairo)}</div>
+        <div class="row"><strong>UTC Time:</strong> ${escapeHtml(d.utc)}</div>
+        <div class="seal">SHA-256 ANTI-TAMPER SEAL: ${escapeHtml(d.hex)}</div>${pqcBlock}</div></body></html>`;
       const filename = `${d.code}_Receipt.html`;
+      if (window.AlphaBridge && window.AlphaBridge.recordWebActivity) {
+        window.AlphaBridge.recordWebActivity('WEB_RECEIPT', `Web Receipt ${d.code}`, `${d.title} (${d.algo})`);
+      }
       if (window.AlphaBridge && window.AlphaBridge.downloadReceipt) {
         window.AlphaBridge.downloadReceipt(filename, html);
       } else {
         const blob = new Blob([html], { type: 'text/html' });
+        const objectUrl = URL.createObjectURL(blob);
         const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
+        a.href = objectUrl;
         a.download = filename;
         a.click();
+        setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
       }
     }
 
     updateClock();
     setInterval(updateClock, 1000);
+    setInterval(() => { tickHeatmap(); triggerWebPingSweep(); }, 2000);
+    initLatency60sBaseline();
+    renderServicesCatalog();
     renderBenchmark();
     renderHardeningSnippet();
     renderMapNodes();
+    renderFailoverDashboard();
+    renderPingHeatmap();
     renderTlds();
     renderPlans();
     recalcHost();

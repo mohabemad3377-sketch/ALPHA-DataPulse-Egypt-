@@ -45,10 +45,8 @@ import com.example.domain.AppLanguage
 import com.example.domain.DomainStatus
 import com.example.domain.DomainWhoisRecord
 import com.example.domain.DomainWhoisService
-import com.example.ui.theme.AlertRose
+import com.example.ui.theme.AlphaTheme
 import com.example.ui.theme.JetBrainsMonoFontFamily
-import com.example.ui.theme.SovereignGold
-import com.example.ui.theme.VerifiedEmerald
 
 @Composable
 fun DomainWhoisWidget(
@@ -167,10 +165,11 @@ private fun WhoisResultCard(
     onReserve: () -> Unit,
     onSealProof: () -> Unit
 ) {
+    val extended = AlphaTheme.colors
     val badgeColor = when (record.status) {
-        DomainStatus.AVAILABLE -> VerifiedEmerald
-        DomainStatus.REGISTERED -> SovereignGold
-        DomainStatus.ERROR -> AlertRose
+        DomainStatus.AVAILABLE -> extended.emeraldAccent
+        DomainStatus.REGISTERED -> extended.goldAccent
+        DomainStatus.ERROR -> extended.roseAccent
     }
 
     Surface(
@@ -230,7 +229,7 @@ private fun WhoisResultCard(
                 Text(
                     text = record.errorMessage,
                     style = MaterialTheme.typography.bodySmall,
-                    color = AlertRose
+                    color = extended.roseAccent
                 )
             } else {
                 Text(
@@ -254,7 +253,7 @@ private fun WhoisResultCard(
                     Text(
                         text = "IP: ${record.resolvedIps.joinToString(", ")}",
                         style = MaterialTheme.typography.labelSmall,
-                        color = VerifiedEmerald
+                        color = extended.emeraldAccent
                     )
                 }
             }
@@ -285,13 +284,13 @@ private fun WhoisResultCard(
                         .height(48.dp)
                         .testTag("whois_seal_button"),
                     shape = MaterialTheme.shapes.small,
-                    border = BorderStroke(1.dp, SovereignGold)
+                    border = BorderStroke(1.dp, extended.goldAccent)
                 ) {
-                    Icon(Icons.Filled.Fingerprint, contentDescription = null, tint = SovereignGold, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Filled.Fingerprint, contentDescription = null, tint = extended.goldAccent, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = if (language == AppLanguage.AR) "توثيق WHOIS" else "Seal WHOIS",
-                        color = SovereignGold,
+                        color = extended.goldAccent,
                         maxLines = 1
                     )
                 }

@@ -4,6 +4,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
+import androidx.core.graphics.toColorInt
 import com.example.data.local.HostingOrderEntity
 import java.io.ByteArrayOutputStream
 import java.util.Locale
@@ -90,17 +91,17 @@ object PdfInvoiceExporter {
             val page = pdf.startPage(pageInfo)
             val canvas = page.canvas
 
-            val bgPaint = Paint().apply { color = Color.parseColor("#FFFFFF") }
+            val bgPaint = Paint().apply { color = "#FFFFFF".toColorInt() }
             canvas.drawRect(0f, 0f, 595f, 842f, bgPaint)
 
-            val headerPaint = Paint().apply { color = Color.parseColor("#060C18") }
+            val headerPaint = Paint().apply { color = "#060C18".toColorInt() }
             canvas.drawRect(0f, 0f, 595f, 132f, headerPaint)
 
-            val goldStripe = Paint().apply { color = Color.parseColor("#F5B942") }
+            val goldStripe = Paint().apply { color = "#F5B942".toColorInt() }
             canvas.drawRect(0f, 128f, 595f, 132f, goldStripe)
 
             val titlePaint = Paint().apply {
-                color = Color.parseColor("#22D3EE")
+                color = "#22D3EE".toColorInt()
                 textSize = 15f
                 typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
                 isAntiAlias = true
@@ -116,7 +117,7 @@ object PdfInvoiceExporter {
             canvas.drawText("TAX-COMPLIANT CLOUD INVOICE & ESTIMATE", 36f, 74f, subtitlePaint)
 
             val brandPaint = Paint().apply {
-                color = Color.parseColor("#F5B942")
+                color = "#F5B942".toColorInt()
                 textSize = 11.5f
                 typeface = Typeface.MONOSPACE
                 isAntiAlias = true
@@ -124,25 +125,25 @@ object PdfInvoiceExporter {
             canvas.drawText("Verified Rights & Anti-Tamper Seal: ${BrandConstants.BRAND_SIGNATURE}", 36f, 102f, brandPaint)
 
             val labelPaint = Paint().apply {
-                color = Color.parseColor("#475569")
+                color = "#475569".toColorInt()
                 textSize = 10f
                 typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
                 isAntiAlias = true
             }
             val valuePaint = Paint().apply {
-                color = Color.parseColor("#0F172A")
+                color = "#0F172A".toColorInt()
                 textSize = 12f
                 typeface = Typeface.DEFAULT
                 isAntiAlias = true
             }
             val boldValuePaint = Paint().apply {
-                color = Color.parseColor("#0F172A")
+                color = "#0F172A".toColorInt()
                 textSize = 12.5f
                 typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
                 isAntiAlias = true
             }
             val linePaint = Paint().apply {
-                color = Color.parseColor("#CBD5E1")
+                color = "#CBD5E1".toColorInt()
                 strokeWidth = 1f
             }
 
@@ -171,7 +172,7 @@ object PdfInvoiceExporter {
             canvas.drawLine(36f, y, 559f, y, linePaint)
 
             y += 24f
-            val tableHeaderBg = Paint().apply { color = Color.parseColor("#F1F5F9") }
+            val tableHeaderBg = Paint().apply { color = "#F1F5F9".toColorInt() }
             canvas.drawRect(36f, y - 16f, 559f, y + 10f, tableHeaderBg)
             canvas.drawText("SERVICE / CLUSTER SPECIFICATION", 44f, y, labelPaint)
             canvas.drawText("CYCLE", 370f, y, labelPaint)
@@ -184,7 +185,7 @@ object PdfInvoiceExporter {
 
             y += 18f
             val specPaint = Paint().apply {
-                color = Color.parseColor("#475569")
+                color = "#475569".toColorInt()
                 textSize = 10.5f
                 isAntiAlias = true
             }
@@ -206,7 +207,7 @@ object PdfInvoiceExporter {
 
             y += 24f
             val totalPaint = Paint().apply {
-                color = Color.parseColor("#00677F")
+                color = "#00677F".toColorInt()
                 textSize = 15f
                 typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
                 isAntiAlias = true
@@ -215,11 +216,11 @@ object PdfInvoiceExporter {
             canvas.drawText(String.format(Locale.US, "$%.2f", payload.totalUsd), 472f, y, totalPaint)
 
             y += 56f
-            val sealBg = Paint().apply { color = Color.parseColor("#0B1426") }
+            val sealBg = Paint().apply { color = "#0B1426".toColorInt() }
             canvas.drawRect(36f, y, 559f, y + 96f, sealBg)
 
             val sealHeader = Paint().apply {
-                color = Color.parseColor("#10B981")
+                color = "#10B981".toColorInt()
                 textSize = 11f
                 typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
                 isAntiAlias = true
@@ -227,7 +228,7 @@ object PdfInvoiceExporter {
             canvas.drawText("SHA-256 ANTI-TAMPER INVOICE SEAL (${BrandConstants.BRAND_SIGNATURE})", 48f, y + 24f, sealHeader)
 
             val hashPaint = Paint().apply {
-                color = Color.parseColor("#E2E8F0")
+                color = "#E2E8F0".toColorInt()
                 textSize = 9.5f
                 typeface = Typeface.MONOSPACE
                 isAntiAlias = true
@@ -236,7 +237,7 @@ object PdfInvoiceExporter {
             canvas.drawText(sealDigest.drop(48), 48f, y + 64f, hashPaint)
 
             val footerPaint = Paint().apply {
-                color = Color.parseColor("#64748B")
+                color = "#64748B".toColorInt()
                 textSize = 9.5f
                 isAntiAlias = true
             }
@@ -259,7 +260,10 @@ object PdfInvoiceExporter {
     }
 
     private fun escapePdfText(text: String): String =
-        text.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
+        text.replace(Regex("[^\\x20-\\x7E]"), "?")
+            .replace("\\", "\\\\")
+            .replace("(", "\\(")
+            .replace(")", "\\)")
 
     private fun renderFallbackPdf14(
         payload: TaxInvoicePayload,

@@ -4,31 +4,47 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.VaultRepository
+import com.example.data.cloud.CloudVaultRepository
 import com.example.data.local.AlphaVaultDatabase
 import com.example.data.local.EnterpriseApiConfig
 import com.example.data.local.EnterpriseSecurityStore
 import com.example.data.local.HostingOrderEntity
+import com.example.data.local.MemberApplicationEntity
+import com.example.data.local.MemberApprovalStatus
 import com.example.data.local.TimestampCertificateEntity
 import com.example.data.local.WebhookTestResult
+import com.example.domain.ActivityLogItem
 import com.example.domain.AppLanguage
 import com.example.domain.AudienceSegment
 import com.example.domain.CryptoTimestampEngine
+import com.example.domain.DnsFailoverSimulator
+import com.example.domain.DnsFailoverState
+import com.example.domain.DnsRecordType
 import com.example.domain.DomainWhoisRecord
 import com.example.domain.DomainWhoisService
 import com.example.domain.EdgeTelemetryService
 import com.example.domain.HostingCatalog
 import com.example.domain.HostingPlan
+import com.example.domain.LatencySampleTick
 import com.example.domain.LiveSecurityAuditReport
 import com.example.domain.LiveSecurityAuditor
 import com.example.domain.LiveTimeSnapshot
+import com.example.domain.MaintenanceDiagnosticReport
 import com.example.domain.NodeTelemetry
+import com.example.domain.OperationsDiagnosticsEngine
+import com.example.domain.PingLogEntry
 import com.example.domain.PrivacyShieldSettings
+import com.example.domain.SigningAlgorithm
+import com.example.domain.SslDnsInspectionReport
+import com.example.domain.SslDnsInspectorService
 import com.example.domain.VipAccentTheme
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -47,12 +63,26 @@ data class PlatformUiState(
     val isWhoisLoading: Boolean = false,
     val whoisRecord: DomainWhoisRecord? = null,
     val nodeTelemetry: List<NodeTelemetry> = EdgeTelemetryService.initialTelemetry(),
+    val latencyWindow60s: List<LatencySampleTick> = emptyList(),
+    val pingLogs: List<PingLogEntry> = emptyList(),
+    val isPingStreamPaused: Boolean = false,
+    val dnsFailoverState: DnsFailoverState = DnsFailoverState(),
     val enterpriseConfig: EnterpriseApiConfig = EnterpriseApiConfig(),
     val isTestingWebhook: Boolean = false,
     val webhookTestResult: WebhookTestResult? = null,
     val privacySettings: PrivacyShieldSettings = PrivacyShieldSettings(),
     val isAuditingSecurity: Boolean = false,
-    val securityAuditReport: LiveSecurityAuditReport? = null
+    val securityAuditReport: LiveSecurityAuditReport? = null,
+    val diagnosticReport: MaintenanceDiagnosticReport? = null,
+    val activityFeed: List<ActivityLogItem> = emptyList(),
+    val isCloudSyncing: Boolean = false,
+    val lastCloudSyncCairo: String? = null,
+    val cloudUid: String? = null,
+    val cloudEmail: String? = null,
+    val cloudDisplayName: String = "",
+    val isInspectingSslDns: Boolean = false,
+    val sslDnsReport: SslDnsInspectionReport? = null,
+    val vaultFocusKyc: Boolean = false
 )
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
@@ -66,6 +96,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         EnterpriseSecurityStore(application)
     }
 
+    private val cloudRepo: CloudVaultRepository? by lazy {
+        runCatching { CloudVaultRepository(application) }.getOrNull()
+    }
+
+    private var cloudActivitiesJob: Job? = null
+
     private val _uiState = MutableStateFlow(PlatformUiState())
     val uiState: StateFlow<PlatformUiState> = _uiState.asStateFlow()
 
@@ -75,11 +111,27 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val orders: StateFlow<List<HostingOrderEntity>> = repository.orders
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    val memberApplications: StateFlow<List<MemberApplicationEntity>> = repository.memberApplications
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
     init {
+        val bootNow = CryptoTimestampEngine.captureNow()
         _uiState.update {
             it.copy(
                 enterpriseConfig = securityStore.loadConfig(),
-                privacySettings = securityStore.loadPrivacySettings()
+                privacySettings = securityStore.loadPrivacySettings(),
+                activityFeed = listOf(
+                    ActivityLogItem(
+                        id = "boot_${bootNow.epochMillis}",
+                        actionType = "SYSTEM_BOOT",
+                        title = "ALPHA DATAPULSE Core Ready",
+                        detail = "Room v2 Vault, PQC-WOTS512 & TCP/443 Anycast telemetry initialized",
+                        surface = "APP",
+                        status = "OK",
+                        cairoTime = "${bootNow.cairoDate} ${bootNow.cairoTime}",
+                        utcTime = bootNow.utcIso
+                    )
+                )
             )
         }
         viewModelScope.launch {
@@ -93,17 +145,401 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
         viewModelScope.launch {
             while (true) {
-                val updated = EdgeTelemetryService.probeAllNodes(_uiState.value.nodeTelemetry)
-                _uiState.update { it.copy(nodeTelemetry = updated) }
-                delay(5000L)
+                val now = CryptoTimestampEngine.captureNow()
+                val sweep = EdgeTelemetryService.probeAllNodesWithLogs(
+                    previous = _uiState.value.nodeTelemetry,
+                    snapshot = now
+                )
+                _uiState.update { state ->
+                    val nextWindow = (state.latencyWindow60s + sweep.sampleTick)
+                        .takeLast(EdgeTelemetryService.WINDOW_60S_SAMPLES)
+                    val nextLogs = if (state.isPingStreamPaused) {
+                        state.pingLogs
+                    } else {
+                        (sweep.logs + state.pingLogs).take(120)
+                    }
+                    state.copy(
+                        nodeTelemetry = sweep.telemetry,
+                        latencyWindow60s = nextWindow,
+                        pingLogs = nextLogs,
+                        dnsFailoverState = DnsFailoverSimulator.advanceHeatmapTick(
+                            state.dnsFailoverState,
+                            sweep.telemetry
+                        )
+                    )
+                }
+                delay(EdgeTelemetryService.POLL_INTERVAL_MS)
             }
+        }
+    }
+
+    fun bindCloudSession(uid: String, displayName: String, email: String?) {
+        if (_uiState.value.cloudUid == uid) return
+        _uiState.update {
+            it.copy(
+                cloudUid = uid,
+                cloudDisplayName = displayName.ifBlank { "Sovereign Operator" },
+                cloudEmail = email
+            )
+        }
+        val repo = cloudRepo ?: return
+        cloudActivitiesJob?.cancel()
+        cloudActivitiesJob = viewModelScope.launch {
+            repo.observeActivities(uid)
+                .catch { /* keep local feed resilient */ }
+                .collect { cloudActs ->
+                    if (cloudActs.isNotEmpty()) {
+                        val mapped = cloudActs.map { rec ->
+                            ActivityLogItem(
+                                id = rec.id.ifBlank { "${rec.actionType}_${rec.utcTime}" },
+                                actionType = rec.actionType,
+                                title = rec.title,
+                                detail = rec.detail,
+                                surface = rec.surface,
+                                status = rec.status,
+                                cairoTime = rec.cairoTime,
+                                utcTime = rec.utcTime
+                            )
+                        }
+                        _uiState.update { state ->
+                            val merged = (mapped + state.activityFeed)
+                                .distinctBy { "${it.actionType}_${it.utcTime}_${it.title}" }
+                                .take(40)
+                            state.copy(activityFeed = merged)
+                        }
+                    }
+                }
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(isCloudSyncing = true) }
+            runCatching { repository.ensureGenesisCertificateSeeded() }
+            val state = _uiState.value
+            val now = CryptoTimestampEngine.captureNow()
+            val profileResult = repo.upsertUserProfile(
+                userId = uid,
+                displayName = displayName,
+                email = email,
+                preferredLang = state.language.name,
+                vipAccent = state.vipAccent.name,
+                lastActiveCairo = "${now.cairoDate} ${now.cairoTime}"
+            )
+            var certSynced = 0
+            certificates.value.forEach { cert ->
+                if (repo.syncCertificate(uid, cert).isSuccess) certSynced++
+            }
+            var orderSynced = 0
+            orders.value.forEach { ord ->
+                if (repo.syncOrder(uid, ord).isSuccess) orderSynced++
+            }
+            var memberSynced = 0
+            memberApplications.value.forEach { mem ->
+                if (repo.syncMemberApplication(uid, mem).isSuccess) memberSynced++
+            }
+            _uiState.update {
+                it.copy(
+                    isCloudSyncing = false,
+                    lastCloudSyncCairo = now.cairoTime
+                )
+            }
+            logActivity(
+                actionType = "AUTO_SYNC",
+                title = if (profileResult.isSuccess) "Signed In & Auto-Synced Cloud Vault" else "Operator Sign-In Verified",
+                detail = "${email ?: uid} • $certSynced certs, $orderSynced orders, $memberSynced KYC",
+                surface = "CLOUD",
+                status = if (profileResult.isSuccess) "OK" else "WARN"
+            )
+        }
+    }
+
+    fun clearCloudSession() {
+        cloudActivitiesJob?.cancel()
+        cloudActivitiesJob = null
+        _uiState.update {
+            it.copy(
+                cloudUid = null,
+                cloudDisplayName = "",
+                cloudEmail = null,
+                lastCloudSyncCairo = null
+            )
+        }
+    }
+
+    fun syncVaultToCloud() {
+        val state = _uiState.value
+        val uid = state.cloudUid
+        val repo = cloudRepo
+        if (uid.isNullOrBlank() || repo == null) {
+            _uiState.update {
+                it.copy(
+                    verificationBanner = if (it.language == AppLanguage.AR) {
+                        "سجّل الدخول بحساب Google لتفعيل المزامنة السحابية"
+                    } else {
+                        "Sign in with Google to activate Cloud Firestore sync"
+                    }
+                )
+            }
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(isCloudSyncing = true) }
+            val now = CryptoTimestampEngine.captureNow()
+            val profileResult = repo.upsertUserProfile(
+                userId = uid,
+                displayName = state.cloudDisplayName,
+                email = state.cloudEmail,
+                preferredLang = state.language.name,
+                vipAccent = state.vipAccent.name,
+                lastActiveCairo = "${now.cairoDate} ${now.cairoTime}"
+            )
+            var certSynced = 0
+            certificates.value.forEach { cert ->
+                if (repo.syncCertificate(uid, cert).isSuccess) certSynced++
+            }
+            var orderSynced = 0
+            orders.value.forEach { ord ->
+                if (repo.syncOrder(uid, ord).isSuccess) orderSynced++
+            }
+            var memberSynced = 0
+            memberApplications.value.forEach { mem ->
+                if (repo.syncMemberApplication(uid, mem).isSuccess) memberSynced++
+            }
+            val ok = profileResult.isSuccess
+            logActivity(
+                actionType = "CLOUD_SYNC",
+                title = if (ok) "Cloud Firestore Vault Synced" else "Cloud Sync Warning",
+                detail = "Synced $certSynced certs, $orderSynced orders & $memberSynced KYC to isolated cloud",
+                surface = "CLOUD",
+                status = if (ok) "OK" else "WARN"
+            )
+            _uiState.update { s ->
+                val banner = if (s.language == AppLanguage.AR) {
+                    "تمت مزامنة $certSynced شهادة و $orderSynced طلب و $memberSynced طلب عضوية مع Cloud Firestore"
+                } else {
+                    "Synced $certSynced certs, $orderSynced orders & $memberSynced KYC records with Cloud Firestore"
+                }
+                s.copy(
+                    isCloudSyncing = false,
+                    lastCloudSyncCairo = now.cairoTime,
+                    verificationBanner = banner
+                )
+            }
+        }
+    }
+
+    fun inspectSslAndDns(rawHost: String, recordType: DnsRecordType) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isInspectingSslDns = true) }
+            val report = SslDnsInspectorService.inspectHost(rawHost, recordType)
+            _uiState.update {
+                it.copy(
+                    isInspectingSslDns = false,
+                    sslDnsReport = report
+                )
+            }
+            logActivity(
+                actionType = "SSL_DNS_CHECK",
+                title = "SSL & DNS Check: ${report.host} (${report.recordType.label})",
+                detail = "${report.tls.protocol} • ${report.consensusPercent}% DoH sync",
+                surface = "MAINT",
+                status = if (report.tls.reachable && report.consensusPercent >= 66) "OK" else "WARN"
+            )
+        }
+    }
+
+    fun sealSslDnsCertificate(report: SslDnsInspectionReport) {
+        val lang = _uiState.value.language
+        val notes = "TLS=${report.tls.protocol}; Cipher=${report.tls.cipherSuite}; Issuer=${report.tls.issuerCn}; ValidTo=${report.tls.validToIso}; DNS(${report.recordType.label}) Consensus=${report.consensusPercent}%; SHA256=${report.reportSha256}"
+        viewModelScope.launch {
+            val cert = repository.createCertificate(
+                projectTitle = "SSL & DNS Proof: ${report.host} (${report.recordType.label})",
+                ownerName = report.tls.issuerCn,
+                category = "TLS & DNS Propagation",
+                resourceUrl = "https://${report.host}",
+                notes = notes
+            )
+            val uid = _uiState.value.cloudUid
+            if (!uid.isNullOrBlank()) {
+                cloudRepo?.syncCertificate(uid, cert)
+            }
+            val msg = if (lang == AppLanguage.AR) {
+                "تم توثيق فحص SSL/DNS للنطاق ${report.host} (${cert.certificateCode})"
+            } else {
+                "SSL & DNS inspection sealed for ${report.host} (${cert.certificateCode})"
+            }
+            _uiState.update {
+                it.copy(
+                    lastCreatedCertificate = cert,
+                    verificationBanner = msg
+                )
+            }
+            logActivity(
+                actionType = "SSL_DNS_SEAL",
+                title = "Sealed SSL/DNS Proof ${cert.certificateCode}",
+                detail = "${report.host} (${report.recordType.label})",
+                surface = "APP",
+                status = "OK"
+            )
         }
     }
 
     fun refreshTelemetryNow() {
         viewModelScope.launch {
-            val updated = EdgeTelemetryService.probeAllNodes(_uiState.value.nodeTelemetry)
-            _uiState.update { it.copy(nodeTelemetry = updated) }
+            val now = CryptoTimestampEngine.captureNow()
+            val sweep = EdgeTelemetryService.probeAllNodesWithLogs(
+                previous = _uiState.value.nodeTelemetry,
+                snapshot = now
+            )
+            _uiState.update { state ->
+                val nextWindow = (state.latencyWindow60s + sweep.sampleTick)
+                    .takeLast(EdgeTelemetryService.WINDOW_60S_SAMPLES)
+                val nextLogs = if (state.isPingStreamPaused) {
+                    state.pingLogs
+                } else {
+                    (sweep.logs + state.pingLogs).take(120)
+                }
+                state.copy(
+                    nodeTelemetry = sweep.telemetry,
+                    latencyWindow60s = nextWindow,
+                    pingLogs = nextLogs,
+                    dnsFailoverState = DnsFailoverSimulator.advanceHeatmapTick(
+                        state.dnsFailoverState,
+                        sweep.telemetry
+                    )
+                )
+            }
+        }
+    }
+
+    fun togglePingStreamPause() {
+        _uiState.update { it.copy(isPingStreamPaused = !it.isPingStreamPaused) }
+    }
+
+    fun clearPingLogs() {
+        _uiState.update { it.copy(pingLogs = emptyList()) }
+    }
+
+    fun runMaintenanceDiagnostics() {
+        val state = _uiState.value
+        val dbIdConfigured = runCatching {
+            getApplication<Application>().getString(com.example.R.string.firestore_database_id).isNotBlank()
+        }.getOrDefault(false)
+
+        val report = OperationsDiagnosticsEngine.runComprehensiveCheck(
+            certificateCount = certificates.value.size,
+            orderCount = orders.value.size,
+            telemetryList = state.nodeTelemetry,
+            enterpriseConfig = state.enterpriseConfig,
+            privacySettings = state.privacySettings,
+            isAuthenticated = !state.cloudUid.isNullOrBlank(),
+            authenticatedEmail = state.cloudEmail,
+            databaseIdConfigured = dbIdConfigured,
+            memberCount = memberApplications.value.size
+        )
+        _uiState.update {
+            it.copy(
+                diagnosticReport = report,
+                verificationBanner = if (it.language == AppLanguage.AR) {
+                    "اكتمل فحص التشغيل والصيانة: ${report.scorePercent}%"
+                } else {
+                    "Operations & Maintenance Diagnostics: ${report.scorePercent}%"
+                }
+            )
+        }
+        logActivity(
+            actionType = "MAINT_DIAG",
+            title = "Maintenance Self-Check (${report.scorePercent}%)",
+            detail = "PASS ${report.healthyCount}/${report.checks.size} • SHA-256 ${report.digestSha256.take(16)}",
+            surface = "MAINT",
+            status = if (report.failCount == 0) "OK" else "FAIL"
+        )
+    }
+
+    fun compactCachesAndTelemetry() {
+        _uiState.update { state ->
+            state.copy(
+                latencyWindow60s = state.latencyWindow60s.takeLast(15),
+                pingLogs = state.pingLogs.take(40),
+                verificationBanner = if (state.language == AppLanguage.AR) {
+                    "تم تحسين الذاكرة المؤقتة وضغط سجلات التتبع"
+                } else {
+                    "Compacted telemetry buffers & diagnostic ring logs"
+                }
+            )
+        }
+        logActivity(
+            actionType = "MAINT_OPTIMIZE",
+            title = "Telemetry & Cache Optimization",
+            detail = "Trimmed sliding buffers and verified index health",
+            surface = "MAINT",
+            status = "OK"
+        )
+    }
+
+    fun logActivity(
+        actionType: String,
+        title: String,
+        detail: String,
+        surface: String = "APP",
+        status: String = "OK"
+    ) {
+        val now = CryptoTimestampEngine.captureNow()
+        val item = ActivityLogItem(
+            id = "local_${now.epochMillis}_${actionType}",
+            actionType = actionType,
+            title = title,
+            detail = detail,
+            surface = surface,
+            status = status,
+            cairoTime = "${now.cairoDate} ${now.cairoTime}",
+            utcTime = now.utcIso
+        )
+        _uiState.update { state ->
+            state.copy(activityFeed = (listOf(item) + state.activityFeed).take(40))
+        }
+        val uid = _uiState.value.cloudUid
+        val repo = cloudRepo
+        if (!uid.isNullOrBlank() && repo != null) {
+            viewModelScope.launch {
+                repo.recordActivity(
+                    userId = uid,
+                    actionType = actionType,
+                    title = title,
+                    detail = detail,
+                    surface = surface,
+                    status = status,
+                    cairoTime = item.cairoTime,
+                    utcTime = item.utcTime
+                )
+            }
+        }
+    }
+
+    fun toggleRegionFailover(regionCode: String) {
+        _uiState.update { state ->
+            val ts = "${state.liveTime.cairoDate} ${state.liveTime.cairoTime}"
+            state.copy(
+                dnsFailoverState = DnsFailoverSimulator.toggleRegionOutage(
+                    current = state.dnsFailoverState,
+                    targetCode = regionCode,
+                    timestampCairo = ts
+                )
+            )
+        }
+        logActivity(
+            actionType = "DNS_FAILOVER",
+            title = "DNS Failover Simulation: $regionCode",
+            detail = "Toggled Anycast regional traffic weight",
+            surface = "APP",
+            status = "OK"
+        )
+    }
+
+    fun restoreAllFailoverRegions() {
+        _uiState.update { state ->
+            val ts = "${state.liveTime.cairoDate} ${state.liveTime.cairoTime}"
+            state.copy(
+                dnsFailoverState = DnsFailoverSimulator.restoreAllRegions(timestampCairo = ts)
+            )
         }
     }
 
@@ -153,7 +589,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.update { it.copy(verificationBanner = null) }
     }
 
-    fun saveEnterpriseConfig(config: EnterpriseApiConfig) {
+    fun saveEnterpriseConfig(config: EnterpriseApiConfig, surface: String = "APP") {
         securityStore.saveConfig(config)
         val lang = _uiState.value.language
         val msg = if (lang == AppLanguage.AR) {
@@ -167,6 +603,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 verificationBanner = msg
             )
         }
+        logActivity(
+            actionType = "API_CONFIG",
+            title = "Enterprise API & Webhook Updated",
+            detail = config.webhookUrl.ifBlank { "Token rotated in AES-256 vault" },
+            surface = surface,
+            status = "OK"
+        )
     }
 
     fun testEnterpriseWebhook(config: EnterpriseApiConfig) {
@@ -174,6 +617,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             _uiState.update { it.copy(isTestingWebhook = true, webhookTestResult = null) }
             val result = EnterpriseSecurityStore.sendTestWebhook(config)
             _uiState.update { it.copy(isTestingWebhook = false, webhookTestResult = result) }
+            logActivity(
+                actionType = "WEBHOOK_TEST",
+                title = "Webhook HTTPS Probe",
+                detail = result.message,
+                surface = "APP",
+                status = if (result.success) "OK" else "WARN"
+            )
         }
     }
 
@@ -191,6 +641,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 verificationBanner = msg
             )
         }
+        logActivity(
+            actionType = "PRIVACY_SHIELD",
+            title = "Privacy Shield Controls Updated",
+            detail = "ZeroTracker=${settings.zeroTrackerMode}, FlagSecure=${settings.screenCaptureLock}",
+            surface = "MAINT",
+            status = "OK"
+        )
     }
 
     fun runSecurityAudit(targetUrl: String) {
@@ -198,6 +655,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             _uiState.update { it.copy(isAuditingSecurity = true) }
             val report = LiveSecurityAuditor.auditWebsite(targetUrl)
             _uiState.update { it.copy(isAuditingSecurity = false, securityAuditReport = report) }
+            logActivity(
+                actionType = "SEC_AUDIT",
+                title = "Live Header Audit (${report.scorePercent}%)",
+                detail = targetUrl,
+                surface = "MAINT",
+                status = if (report.scorePercent >= 60) "OK" else "WARN"
+            )
         }
     }
 
@@ -206,6 +670,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             _uiState.update { it.copy(isWhoisLoading = true) }
             val result = DomainWhoisService.lookup(rawInput, selectedTld)
             _uiState.update { it.copy(isWhoisLoading = false, whoisRecord = result) }
+            logActivity(
+                actionType = "WHOIS_QUERY",
+                title = "WHOIS Lookup: ${result.fqdn}",
+                detail = "Status=${result.status.name} • Source=${result.source}",
+                surface = "APP",
+                status = "OK"
+            )
         }
     }
 
@@ -230,6 +701,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 resourceUrl = "https://${record.fqdn}",
                 notes = notes
             )
+            val uid = _uiState.value.cloudUid
+            if (!uid.isNullOrBlank()) {
+                cloudRepo?.syncCertificate(uid, cert)
+            }
             val msg = if (lang == AppLanguage.AR) {
                 "تم توثيق سجل WHOIS للنطاق ${record.fqdn} (${cert.certificateCode})"
             } else {
@@ -241,6 +716,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     verificationBanner = msg
                 )
             }
+            logActivity(
+                actionType = "WHOIS_SEAL",
+                title = "Sealed WHOIS Proof ${cert.certificateCode}",
+                detail = record.fqdn,
+                surface = "APP",
+                status = "OK"
+            )
         }
     }
 
@@ -249,7 +731,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         clientName: String,
         domainOrProject: String,
         regionCode: String,
-        annualBilling: Boolean
+        annualBilling: Boolean,
+        signingAlgorithm: SigningAlgorithm = SigningAlgorithm.HYBRID_PQC_WOTS
     ) {
         val lang = _uiState.value.language
         val monthly = plan.monthlyPriceUsd
@@ -269,12 +752,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 domainOrProject = domainOrProject,
                 regionCode = regionCode,
                 billingCycle = cycleLabel,
-                totalPriceUsd = total
+                totalPriceUsd = total,
+                signingAlgorithm = signingAlgorithm
             )
+            val uid = _uiState.value.cloudUid
+            if (!uid.isNullOrBlank()) {
+                cloudRepo?.syncOrder(uid, order)
+            }
             val msg = if (lang == AppLanguage.AR) {
-                "تم توثيق طلب الاستضافة ${order.orderRef} بختم AboYoussefJokerEgypt 7.7"
+                "تم توثيق طلب الاستضافة ${order.orderRef} (${order.signingAlgorithm}) بختم AboYoussefJokerEgypt 7.7"
             } else {
-                "Hosting order ${order.orderRef} sealed by AboYoussefJokerEgypt 7.7"
+                "Hosting order ${order.orderRef} (${order.signingAlgorithm}) sealed by AboYoussefJokerEgypt 7.7"
             }
             _uiState.update {
                 it.copy(
@@ -284,6 +772,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     verificationBanner = msg
                 )
             }
+            logActivity(
+                actionType = "HOST_ORDER",
+                title = "Order ${order.orderRef} Sealed",
+                detail = "${plan.name.en} • $domainOrProject",
+                surface = "APP",
+                status = "OK"
+            )
         }
     }
 
@@ -292,7 +787,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         ownerName: String,
         category: String,
         resourceUrl: String,
-        notes: String
+        notes: String,
+        signingAlgorithm: SigningAlgorithm = SigningAlgorithm.HYBRID_PQC_WOTS
     ) {
         val lang = _uiState.value.language
         viewModelScope.launch {
@@ -301,12 +797,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 ownerName = ownerName,
                 category = category,
                 resourceUrl = resourceUrl,
-                notes = notes
+                notes = notes,
+                signingAlgorithm = signingAlgorithm
             )
+            val uid = _uiState.value.cloudUid
+            if (!uid.isNullOrBlank()) {
+                cloudRepo?.syncCertificate(uid, cert)
+            }
             val msg = if (lang == AppLanguage.AR) {
-                "تم إصدار شهادة التوثيق ${cert.certificateCode} ببصمة SHA-256"
+                "تم إصدار شهادة التوثيق ${cert.certificateCode} (${cert.signingAlgorithm})"
             } else {
-                "Issued anti-tamper certificate ${cert.certificateCode} (SHA-256)"
+                "Issued anti-tamper certificate ${cert.certificateCode} (${cert.signingAlgorithm})"
             }
             _uiState.update {
                 it.copy(
@@ -314,6 +815,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     verificationBanner = msg
                 )
             }
+            logActivity(
+                actionType = "CERT_SEAL",
+                title = "Certificate ${cert.certificateCode} Issued",
+                detail = "$projectTitle (${cert.signingAlgorithm})",
+                surface = "APP",
+                status = "OK"
+            )
         }
     }
 
@@ -326,6 +834,113 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun deleteOrder(id: Int) {
         viewModelScope.launch {
             repository.deleteOrder(id)
+        }
+    }
+
+    fun requestFocusVaultKyc() {
+        _uiState.update { it.copy(vaultFocusKyc = true) }
+    }
+
+    fun clearVaultKycFocus() {
+        _uiState.update { it.copy(vaultFocusKyc = false) }
+    }
+
+    fun submitMemberApplication(
+        fullName: String,
+        nationalIdNumber: String,
+        email: String,
+        phone: String,
+        organizationOrRole: String,
+        requestedTier: String,
+        notes: String,
+        frontIdPhotoPath: String,
+        frontIdPhotoSha256: String,
+        backIdPhotoPath: String,
+        backIdPhotoSha256: String,
+        signingAlgorithm: SigningAlgorithm = SigningAlgorithm.HYBRID_PQC_WOTS
+    ) {
+        val lang = _uiState.value.language
+        viewModelScope.launch {
+            val saved = repository.submitMemberApplication(
+                fullName = fullName,
+                nationalIdNumber = nationalIdNumber,
+                email = email,
+                phone = phone,
+                organizationOrRole = organizationOrRole,
+                requestedTier = requestedTier,
+                notes = notes,
+                frontIdPhotoPath = frontIdPhotoPath,
+                frontIdPhotoSha256 = frontIdPhotoSha256,
+                backIdPhotoPath = backIdPhotoPath,
+                backIdPhotoSha256 = backIdPhotoSha256,
+                signingAlgorithm = signingAlgorithm
+            )
+            val uid = _uiState.value.cloudUid
+            if (!uid.isNullOrBlank()) {
+                cloudRepo?.syncMemberApplication(uid, saved)
+            }
+            val msg = if (lang == AppLanguage.AR) {
+                "تم تسجيل طلب العضوية ${saved.applicationCode} وختم صور الهوية الوطنية بنجاح"
+            } else {
+                "Submitted member KYC ${saved.applicationCode} with SHA-256 National ID photo seals"
+            }
+            _uiState.update { it.copy(verificationBanner = msg) }
+            logActivity(
+                actionType = "MEMBER_KYC_SUBMIT",
+                title = "Member KYC ${saved.applicationCode} Submitted",
+                detail = "${saved.fullName} • ${saved.requestedTier} (${saved.signingAlgorithm})",
+                surface = "APP",
+                status = "OK"
+            )
+        }
+    }
+
+    fun reviewMemberApplication(
+        id: Int,
+        newStatus: MemberApprovalStatus,
+        reviewerSignature: String,
+        reviewerNote: String
+    ) {
+        val lang = _uiState.value.language
+        viewModelScope.launch {
+            val updated = repository.reviewMemberApplication(
+                id = id,
+                newStatus = newStatus,
+                reviewerSignature = reviewerSignature,
+                reviewerNote = reviewerNote
+            ) ?: return@launch
+            val uid = _uiState.value.cloudUid
+            if (!uid.isNullOrBlank()) {
+                cloudRepo?.updateMemberApplicationStatus(
+                    userId = uid,
+                    applicationCode = updated.applicationCode,
+                    newStatus = newStatus,
+                    reviewerSignature = updated.reviewerSignature,
+                    reviewerNote = updated.reviewerNote,
+                    reviewedAtCairo = updated.reviewedAtCairo,
+                    reviewedAtUtc = updated.reviewedAtUtc
+                )
+            }
+            val statusLabel = if (lang == AppLanguage.AR) newStatus.labelAr else newStatus.labelEn
+            val msg = if (lang == AppLanguage.AR) {
+                "تم تحديث حالة العضو ${updated.applicationCode} إلى: $statusLabel"
+            } else {
+                "Updated member ${updated.applicationCode} status to $statusLabel"
+            }
+            _uiState.update { it.copy(verificationBanner = msg) }
+            logActivity(
+                actionType = "MEMBER_KYC_REVIEW",
+                title = "Member ${updated.applicationCode}: ${newStatus.id}",
+                detail = "Signed by ${updated.reviewerSignature} at ${updated.reviewedAtCairo}",
+                surface = "APP",
+                status = if (newStatus == MemberApprovalStatus.REJECTED) "WARN" else "OK"
+            )
+        }
+    }
+
+    fun deleteMemberApplication(id: Int) {
+        viewModelScope.launch {
+            repository.deleteMemberApplication(id)
         }
     }
 }

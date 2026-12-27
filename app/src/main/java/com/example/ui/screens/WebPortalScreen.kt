@@ -51,21 +51,29 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.example.data.local.EnterpriseApiConfig
+import com.example.domain.ActivityLogItem
 import com.example.domain.AppLanguage
 import com.example.domain.BrandConstants
+import com.example.domain.CryptoTimestampEngine
 import com.example.domain.HostingCatalog
 import com.example.domain.LiveTimeSnapshot
+import com.example.domain.NodeTelemetry
 import com.example.domain.PdfInvoiceExporter
+import com.example.domain.PingLogEntry
 import com.example.domain.PrivacyShieldSettings
 import com.example.domain.VipAccentTheme
-import com.example.ui.theme.SovereignGold
+import com.example.ui.theme.AlphaTheme
+import org.json.JSONArray
+import org.json.JSONObject
 
 private class AlphaPortalBridge(
     private val onLanguageChangedFromWeb: (AppLanguage) -> Unit,
     private val onAccentChangedFromWeb: (VipAccentTheme) -> Unit,
     private val onDownloadRequested: (String, String) -> Unit,
     private val onExportCalculatorPdf: (Int, Int, Int, Boolean, Boolean, Double, Boolean, String) -> Unit,
-    private val onSaveApiFromWeb: (String, String, String) -> Unit
+    private val onSaveApiFromWeb: (String, String, String) -> Unit,
+    private val onWebActivityFromWeb: (String, String, String) -> Unit,
+    private val onRunMaintenanceFromWeb: () -> Unit
 ) {
     private val mainHandler = Handler(Looper.getMainLooper())
 
@@ -106,6 +114,16 @@ private class AlphaPortalBridge(
     fun saveEnterpriseSettings(token: String, webhookUrl: String, secret: String) {
         mainHandler.post { onSaveApiFromWeb(token, webhookUrl, secret) }
     }
+
+    @JavascriptInterface
+    fun recordWebActivity(actionType: String, title: String, detail: String) {
+        mainHandler.post { onWebActivityFromWeb(actionType, title, detail) }
+    }
+
+    @JavascriptInterface
+    fun triggerMaintenanceFromWeb() {
+        mainHandler.post { onRunMaintenanceFromWeb() }
+    }
 }
 
 @SuppressLint("SetJavaScriptEnabled")
@@ -115,14 +133,24 @@ fun WebPortalScreen(
     vipAccent: VipAccentTheme,
     liveTime: LiveTimeSnapshot,
     enterpriseConfig: EnterpriseApiConfig,
-    privacySettings: PrivacyShieldSettings = PrivacyShieldSettings(),
     onToggleLanguage: () -> Unit,
     onSetLanguage: (AppLanguage) -> Unit,
     onSelectVipAccent: (VipAccentTheme) -> Unit,
     onSaveEnterpriseConfig: (EnterpriseApiConfig) -> Unit,
     onShowMessage: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    darkTheme: Boolean = true,
+    privacySettings: PrivacyShieldSettings = PrivacyShieldSettings(),
+    telemetryList: List<NodeTelemetry> = emptyList(),
+    pingLogs: List<PingLogEntry> = emptyList(),
+    operatorName: String = "",
+    operatorEmail: String? = null,
+    operatorUid: String? = null,
+    activities: List<ActivityLogItem> = emptyList(),
+    onWebActivityLogged: (String, String, String) -> Unit = { _, _, _ -> },
+    onRunMaintenanceFromWeb: () -> Unit = {}
 ) {
+    val extended = AlphaTheme.colors
     val context = LocalContext.current
     var desktopPreview by remember { mutableStateOf(false) }
     var webViewRef by remember { mutableStateOf<WebView?>(null) }
@@ -135,12 +163,18 @@ fun WebPortalScreen(
         val html = pendingReceiptHtml
         if (uri != null && html != null) {
             runCatching {
-                context.contentResolver.openOutputStream(uri)?.use { stream ->
+                val outStream = context.contentResolver.openOutputStream(uri)
+                    ?: throw IllegalStateException("Cannot open HTML receipt stream")
+                outStream.use { stream ->
                     stream.write(html.toByteArray(Charsets.UTF_8))
                 }
             }.onSuccess {
                 onShowMessage(
                     if (language == AppLanguage.AR) "تم حفظ إيصال التوثيق من الموقع" else "Saved web portal receipt"
+                )
+            }.onFailure {
+                onShowMessage(
+                    if (language == AppLanguage.AR) "تعذر حفظ إيصال الموقع" else "Failed to save web receipt"
                 )
             }
         }
@@ -153,10 +187,16 @@ fun WebPortalScreen(
         val bytes = pendingPdfBytes
         if (uri != null && bytes != null) {
             runCatching {
-                context.contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
+                val outStream = context.contentResolver.openOutputStream(uri)
+                    ?: throw IllegalStateException("Cannot open PDF destination stream")
+                outStream.use { it.write(bytes) }
             }.onSuccess {
                 onShowMessage(
                     if (language == AppLanguage.AR) "تم حفظ الفاتورة الضريبية PDF من الموقع" else "Saved tax-compliant PDF invoice"
+                )
+            }.onFailure {
+                onShowMessage(
+                    if (language == AppLanguage.AR) "تعذر حفظ الفاتورة الضريبية PDF" else "Failed to save PDF invoice"
                 )
             }
         }
@@ -172,8 +212,67 @@ fun WebPortalScreen(
         webViewRef?.evaluateJavascript("if(window.setLanguage){setLanguage('$code');}", null)
     }
 
-    LaunchedEffect(vipAccent, webViewRef) {
+    LaunchedEffect(vipAccent, darkTheme, webViewRef) {
+        webViewRef?.evaluateJavascript("if(window.setDarkMode){setDarkMode($darkTheme);}", null)
         webViewRef?.evaluateJavascript("if(window.setAccentTheme){setAccentTheme('${vipAccent.jsKey}');}", null)
+    }
+
+    LaunchedEffect(telemetryList, pingLogs, webViewRef) {
+        val wv = webViewRef ?: return@LaunchedEffect
+        val nodesArr = JSONArray().apply {
+            telemetryList.forEach { t ->
+                put(
+                    JSONObject().apply {
+                        put("code", t.node.code)
+                        put("latency", t.currentLatencyMs ?: -1)
+                        put("online", t.isOnline)
+                    }
+                )
+            }
+        }
+        val logsArr = JSONArray().apply {
+            pingLogs.take(25).forEach { e ->
+                put(
+                    JSONObject().apply {
+                        put("time", e.timestampCairo)
+                        put("code", e.nodeCode)
+                        put("host", e.probeHost)
+                        put("ms", e.latencyMs ?: -1)
+                        put("ok", e.success)
+                        put("detail", e.detail)
+                    }
+                )
+            }
+        }
+        wv.evaluateJavascript(
+            "if(window.pushLiveTelemetrySnapshot){pushLiveTelemetrySnapshot($nodesArr,$logsArr);}",
+            null
+        )
+    }
+
+    LaunchedEffect(operatorName, operatorEmail, operatorUid, activities, webViewRef) {
+        val wv = webViewRef ?: return@LaunchedEffect
+        val sessionJson = JSONObject().apply {
+            put("name", operatorName.ifBlank { "Sovereign Operator" })
+            put("email", operatorEmail ?: "")
+            put("uid", operatorUid ?: "")
+        }
+        val actsJson = JSONArray().apply {
+            activities.take(10).forEach { a ->
+                put(
+                    JSONObject().apply {
+                        put("title", a.title)
+                        put("detail", a.detail)
+                        put("surface", a.surface)
+                        put("time", a.cairoTime)
+                    }
+                )
+            }
+        }
+        wv.evaluateJavascript(
+            "if(window.syncOperatorSession){syncOperatorSession($sessionJson,$actsJson);}",
+            null
+        )
     }
 
     Column(
@@ -271,14 +370,20 @@ fun WebPortalScreen(
                                 putExtra(Intent.EXTRA_SUBJECT, BrandConstants.PLATFORM_NAME)
                                 putExtra(Intent.EXTRA_TEXT, summary)
                             }
-                            context.startActivity(Intent.createChooser(intent, "Share Web Portal"))
+                            runCatching {
+                                context.startActivity(Intent.createChooser(intent, "Share Web Portal"))
+                            }.onFailure {
+                                onShowMessage(
+                                    if (language == AppLanguage.AR) "لا يوجد تطبيق مشاركة متاح" else "No sharing app available"
+                                )
+                            }
                         },
                         modifier = Modifier.testTag("portal_share_button")
                     ) {
                         Icon(
                             imageVector = Icons.Filled.Share,
                             contentDescription = if (language == AppLanguage.AR) "مشاركة رابط الموقع" else "Share Web Portal",
-                            tint = SovereignGold
+                            tint = extended.goldAccent
                         )
                     }
                 }
@@ -322,7 +427,9 @@ fun WebPortalScreen(
                                 onAccentChangedFromWeb = { newAccent -> onSelectVipAccent(newAccent) },
                                 onDownloadRequested = { filename, htmlContent ->
                                     pendingReceiptHtml = htmlContent
-                                    saveWebReceiptLauncher.launch(filename)
+                                    saveWebReceiptLauncher.launch(
+                                        CryptoTimestampEngine.sanitizeDownloadFilename(filename, "AlphaDataPulse_Receipt.html")
+                                    )
                                 },
                                 onExportCalculatorPdf = { vCpu, ramGb, nvmeGb, ddos, seal, vatPercent, annual, clientName ->
                                     val estimate = HostingCatalog.estimateCustomCluster(vCpu, ramGb, nvmeGb, ddos, seal)
@@ -334,7 +441,12 @@ fun WebPortalScreen(
                                         redactPii = privacySettings.redactPiiOnExport
                                     )
                                     pendingPdfBytes = PdfInvoiceExporter.renderTaxInvoicePdf(payload)
-                                    savePdfLauncher.launch("${payload.invoiceNumber}_Tax_Invoice.pdf")
+                                    savePdfLauncher.launch(
+                                        CryptoTimestampEngine.sanitizeDownloadFilename(
+                                            "${payload.invoiceNumber}_Tax_Invoice.pdf",
+                                            "Tax_Invoice.pdf"
+                                        )
+                                    )
                                 },
                                 onSaveApiFromWeb = { token, webhookUrl, secret ->
                                     onSaveEnterpriseConfig(
@@ -344,7 +456,9 @@ fun WebPortalScreen(
                                             webhookSecret = secret
                                         )
                                     )
-                                }
+                                },
+                                onWebActivityFromWeb = onWebActivityLogged,
+                                onRunMaintenanceFromWeb = onRunMaintenanceFromWeb
                             ),
                             "AlphaBridge"
                         )
@@ -358,6 +472,7 @@ fun WebPortalScreen(
 
                             override fun onPageFinished(view: WebView?, url: String?) {
                                 val code = if (language == AppLanguage.AR) "ar" else "en"
+                                view?.evaluateJavascript("if(window.setDarkMode){setDarkMode($darkTheme);}", null)
                                 view?.evaluateJavascript("if(window.setLanguage){setLanguage('$code');}", null)
                                 view?.evaluateJavascript("if(window.setAccentTheme){setAccentTheme('${vipAccent.jsKey}');}", null)
                                 view?.evaluateJavascript("if(window.setZeroTrackerState){setZeroTrackerState(${privacySettings.zeroTrackerMode});}", null)
@@ -389,7 +504,7 @@ fun WebPortalScreen(
                 .fillMaxWidth(),
             shape = MaterialTheme.shapes.small,
             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
-            border = BorderStroke(1.dp, SovereignGold.copy(alpha = 0.45f))
+            border = BorderStroke(1.dp, extended.goldAccent.copy(alpha = 0.45f))
         ) {
             Row(
                 modifier = Modifier
@@ -401,7 +516,7 @@ fun WebPortalScreen(
                 Text(
                     text = BrandConstants.BRAND_SIGNATURE,
                     style = MaterialTheme.typography.labelSmall,
-                    color = SovereignGold
+                    color = extended.goldAccent
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(

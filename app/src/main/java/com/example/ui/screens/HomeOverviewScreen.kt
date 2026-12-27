@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.Business
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.Code
@@ -32,6 +33,7 @@ import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material3.Button
@@ -64,16 +66,17 @@ import com.example.domain.HostingCatalog
 import com.example.domain.HostingPlan
 import com.example.domain.LiveTimeSnapshot
 import com.example.domain.NodeTelemetry
+import com.example.domain.ServiceRoute
 import com.example.domain.VipAccentTheme
-import com.example.ui.components.ClusterHealthMonitorWidget
+import com.example.ui.components.BrandIdentityShowcaseWidget
 import com.example.ui.components.CopyrightSealFooterCard
 import com.example.ui.components.DomainWhoisWidget
-import com.example.ui.components.GlobalNodesMapWidget
 import com.example.ui.components.LuxuryWebDesignAndBenchmarkWidget
+import com.example.ui.components.ScreenShowcaseGalleryWidget
 import com.example.ui.components.VipAccentPickerCard
+import com.example.ui.theme.AlphaTheme
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.SovereignGold
-import com.example.ui.theme.VerifiedEmerald
 
 @Composable
 fun HomeOverviewScreen(
@@ -86,16 +89,19 @@ fun HomeOverviewScreen(
     isWhoisLoading: Boolean,
     whoisRecord: DomainWhoisRecord?,
     onSelectVipAccent: (VipAccentTheme) -> Unit,
-    onRefreshProbe: () -> Unit,
     onLookupDomain: (String, String) -> Unit,
     onReserveDomain: (String) -> Unit,
     onSealWhoisProof: (DomainWhoisRecord) -> Unit,
     onSelectSegmentAndOpenPlans: (AudienceSegment) -> Unit,
     onSelectLuxuryWebPlan: (HostingPlan) -> Unit,
+    onOpenTelemetry: () -> Unit,
     onOpenVault: () -> Unit,
     onOpenWebPortal: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onOpenMemberKyc: () -> Unit = onOpenVault,
+    onShowMessage: (String) -> Unit = {}
 ) {
+    val extended = AlphaTheme.colors
     Box(
         modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.TopCenter
@@ -103,7 +109,8 @@ fun HomeOverviewScreen(
         LazyColumn(
             modifier = Modifier
                 .widthIn(max = 840.dp)
-                .fillMaxSize(),
+                .fillMaxSize()
+                .testTag("home_lazy_column"),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
@@ -124,6 +131,21 @@ fun HomeOverviewScreen(
             }
 
             item {
+                BrandIdentityShowcaseWidget(
+                    language = language,
+                    liveTime = liveTime
+                )
+            }
+
+            item {
+                TelemetryQuickLaunchCard(
+                    language = language,
+                    telemetryList = telemetryList,
+                    onOpenTelemetry = onOpenTelemetry
+                )
+            }
+
+            item {
                 VipAccentPickerCard(
                     language = language,
                     selectedAccent = vipAccent,
@@ -132,17 +154,9 @@ fun HomeOverviewScreen(
             }
 
             item {
-                GlobalNodesMapWidget(
+                ScreenShowcaseGalleryWidget(
                     language = language,
-                    telemetryList = telemetryList
-                )
-            }
-
-            item {
-                ClusterHealthMonitorWidget(
-                    language = language,
-                    telemetryList = telemetryList,
-                    onRefreshProbe = onRefreshProbe
+                    onShowMessage = onShowMessage
                 )
             }
 
@@ -177,7 +191,7 @@ fun HomeOverviewScreen(
                         Card(
                             shape = MaterialTheme.shapes.medium,
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                            border = BorderStroke(1.dp, SovereignGold.copy(alpha = 0.45f)),
+                            border = BorderStroke(1.dp, extended.goldAccent.copy(alpha = 0.45f)),
                             modifier = Modifier.width(230.dp)
                         ) {
                             Column(
@@ -192,7 +206,7 @@ fun HomeOverviewScreen(
                                     Icon(
                                         imageVector = Icons.Filled.Memory,
                                         contentDescription = null,
-                                        tint = SovereignGold,
+                                        tint = extended.goldAccent,
                                         modifier = Modifier.size(18.dp)
                                     )
                                     Surface(
@@ -252,7 +266,7 @@ fun HomeOverviewScreen(
                         } else {
                             "Host up to 25 client builds, Git/Docker pipelines & sealed client delivery proofs."
                         },
-                        accent = SovereignGold,
+                        accent = extended.goldAccent,
                         tag = "pillar_freelancer_card",
                         onClick = { onSelectSegmentAndOpenPlans(AudienceSegment.FREELANCER) }
                     )
@@ -264,7 +278,7 @@ fun HomeOverviewScreen(
                         } else {
                             "Ultra-fast personal sites, secure digital distribution & creator copyright protection."
                         },
-                        accent = VerifiedEmerald,
+                        accent = extended.emeraldAccent,
                         tag = "pillar_individual_card",
                         onClick = { onSelectSegmentAndOpenPlans(AudienceSegment.INDIVIDUAL) }
                     )
@@ -273,62 +287,146 @@ fun HomeOverviewScreen(
 
             item {
                 SectionHeader(
-                    title = if (language == AppLanguage.AR) "خدمات دوبامين المتنوعة" else "Diverse Dopamine Services",
-                    subtitle = if (language == AppLanguage.AR) "استضافة + توثيق + توزيع إلكتروني" else "Hosting, documentation & electronic distribution"
+                    title = if (language == AppLanguage.AR) "الكتالوج الموحد لخدمات التطبيق (عربي / English)" else "Unified Application Services Catalog (AR / EN)",
+                    subtitle = if (language == AppLanguage.AR) {
+                        "اضغط على أي خدمة للانتقال المباشر إلى أدواتها الحقيقية"
+                    } else {
+                        "Tap any service card to launch its live operational module"
+                    }
                 )
             }
 
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    HostingCatalog.services.forEachIndexed { index, srv ->
-                        val icon = when (index) {
-                            0 -> Icons.Filled.Dns
-                            1 -> Icons.Filled.VerifiedUser
-                            2 -> Icons.Filled.CloudDone
-                            else -> Icons.Filled.Security
+                    HostingCatalog.services.forEach { srv ->
+                        val (icon, tint) = when (srv.id) {
+                            "srv_vps" -> Icons.Filled.Dns to MaterialTheme.colorScheme.primary
+                            "srv_web_arch" -> Icons.Filled.Language to extended.goldAccent
+                            "srv_copyright" -> Icons.Filled.VerifiedUser to extended.emeraldAccent
+                            "srv_ssl_dns" -> Icons.Filled.Security to extended.azureAccent
+                            "srv_anycast" -> Icons.Filled.Sensors to MaterialTheme.colorScheme.primary
+                            "srv_member_kyc" -> Icons.Filled.Badge to extended.goldAccent
+                            else -> Icons.Filled.CloudDone to extended.emeraldAccent
+                        }
+                        val clickAction: () -> Unit = when (srv.route) {
+                            ServiceRoute.PLANS -> { { onSelectSegmentAndOpenPlans(AudienceSegment.ALL) } }
+                            ServiceRoute.TELEMETRY -> onOpenTelemetry
+                            ServiceRoute.VAULT -> onOpenVault
+                            ServiceRoute.KYC -> onOpenMemberKyc
+                            ServiceRoute.PORTAL -> onOpenWebPortal
                         }
                         Card(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(MaterialTheme.shapes.medium)
+                                .clickable(onClick = clickAction)
+                                .testTag("service_card_${srv.id}"),
                             shape = MaterialTheme.shapes.medium,
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                            border = BorderStroke(1.dp, tint.copy(alpha = 0.45f))
                         ) {
-                            Row(
+                            Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(14.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Surface(
-                                    shape = RoundedCornerShape(12.dp),
-                                    color = MaterialTheme.colorScheme.primaryContainer,
-                                    modifier = Modifier.size(44.dp)
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Icon(
-                                            imageVector = icon,
-                                            contentDescription = srv.title.get(language),
-                                            tint = MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.size(22.dp)
+                                    Surface(
+                                        shape = RoundedCornerShape(50),
+                                        color = tint.copy(alpha = 0.14f)
+                                    ) {
+                                        Text(
+                                            text = srv.tag.get(language),
+                                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                            color = tint,
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                        )
+                                    }
+                                    Surface(
+                                        shape = RoundedCornerShape(6.dp),
+                                        color = MaterialTheme.colorScheme.surfaceVariant,
+                                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                                    ) {
+                                        Text(
+                                            text = srv.metric,
+                                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMonoFontFamily),
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                                         )
                                     }
                                 }
-                                Spacer(modifier = Modifier.width(12.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = srv.title.get(language),
-                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
-                                    Spacer(modifier = Modifier.height(2.dp))
-                                    Text(
-                                        text = srv.description.get(language),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Surface(
+                                        shape = RoundedCornerShape(12.dp),
+                                        color = tint.copy(alpha = 0.15f),
+                                        modifier = Modifier.size(46.dp)
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Icon(
+                                                imageVector = icon,
+                                                contentDescription = srv.title.get(language),
+                                                tint = tint,
+                                                modifier = Modifier.size(22.dp)
+                                            )
+                                        }
+                                    }
+                                    Spacer(modifier = Modifier.width(12.dp))
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = srv.title.get(language),
+                                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                        Spacer(modifier = Modifier.height(2.dp))
+                                        Text(
+                                            text = srv.description.get(language),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                        contentDescription = null,
+                                        tint = tint,
+                                        modifier = Modifier.size(18.dp)
                                     )
                                 }
                             }
                         }
                     }
+                }
+            }
+
+            item {
+                OutlinedButton(
+                    onClick = onOpenMemberKyc,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(50.dp)
+                        .testTag("home_open_member_kyc_button"),
+                    shape = MaterialTheme.shapes.medium,
+                    border = BorderStroke(1.dp, extended.emeraldAccent)
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Badge,
+                        contentDescription = null,
+                        tint = extended.emeraldAccent,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = if (language == AppLanguage.AR) "تسجيل الأعضاء ولوحة مراجعة المطورين KYC" else "Member Onboarding & Developer KYC Review",
+                        color = extended.emeraldAccent
+                    )
                 }
             }
 
@@ -340,18 +438,18 @@ fun HomeOverviewScreen(
                         .height(50.dp)
                         .testTag("home_open_vault_button"),
                     shape = MaterialTheme.shapes.medium,
-                    border = BorderStroke(1.dp, SovereignGold)
+                    border = BorderStroke(1.dp, extended.goldAccent)
                 ) {
                     Icon(
                         imageVector = Icons.Filled.VerifiedUser,
                         contentDescription = null,
-                        tint = SovereignGold,
+                        tint = extended.goldAccent,
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = if (language == AppLanguage.AR) "افتح خزنة التوثيق وتحميل الإيصالات" else "Open Copyright Vault & Download Receipts",
-                        color = SovereignGold
+                        color = extended.goldAccent
                     )
                 }
             }
@@ -625,6 +723,93 @@ private fun AudiencePillarCard(
                 tint = accent,
                 modifier = Modifier.size(20.dp)
             )
+        }
+    }
+}
+
+@Composable
+private fun TelemetryQuickLaunchCard(
+    language: AppLanguage,
+    telemetryList: List<NodeTelemetry>,
+    onOpenTelemetry: () -> Unit
+) {
+    val extended = AlphaTheme.colors
+    val onlineCount = telemetryList.count { it.isOnline }
+    val avgRtt = telemetryList.mapNotNull { it.currentLatencyMs }.takeIf { it.isNotEmpty() }?.average()?.toInt()
+
+    Card(
+        shape = MaterialTheme.shapes.extraLarge,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, extended.emeraldAccent.copy(alpha = 0.55f))
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                    Icon(
+                        imageVector = Icons.Filled.Sensors,
+                        contentDescription = null,
+                        tint = extended.emeraldAccent,
+                        modifier = Modifier.size(22.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Column {
+                        Text(
+                            text = if (language == AppLanguage.AR) "مركز القياس المباشر و SSL/DNS" else "Live Telemetry & SSL/DNS Hub",
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = if (language == AppLanguage.AR) {
+                                "خريطة العقد، مخطط 60 ثانية، طرفية البينغ، وفاحص الشهادات"
+                            } else {
+                                "Anycast map, 60s latency chart, ping terminal & TLS/DNS inspector"
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = extended.emeraldContainer,
+                    border = BorderStroke(1.dp, extended.emeraldAccent)
+                ) {
+                    Text(
+                        text = "$onlineCount/${telemetryList.size} • ${avgRtt?.let { "${it}ms" } ?: "LIVE"}",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = JetBrainsMonoFontFamily,
+                            fontWeight = FontWeight.Bold
+                        ),
+                        color = extended.emeraldAccent,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                    )
+                }
+            }
+
+            Button(
+                onClick = onOpenTelemetry,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .testTag("home_open_telemetry_button"),
+                shape = MaterialTheme.shapes.small,
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
+            ) {
+                Icon(Icons.Filled.Speed, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = if (language == AppLanguage.AR) "فتح شاشة القياس والشهادات" else "Open Live Telemetry & SSL/DNS Tab"
+                )
+            }
         }
     }
 }

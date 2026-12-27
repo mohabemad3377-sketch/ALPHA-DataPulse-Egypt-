@@ -4,6 +4,7 @@ import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
+import androidx.core.content.edit
 import com.example.domain.BrandConstants
 import com.example.domain.CryptoTimestampEngine
 import com.example.domain.PrivacyShieldSettings
@@ -56,14 +57,14 @@ class EnterpriseSecurityStore(context: Context) {
     }
 
     fun saveConfig(config: EnterpriseApiConfig) {
-        prefs.edit()
-            .putString(KEY_API_TOKEN, encryptValue(config.apiToken.trim()))
-            .putString(KEY_WEBHOOK_SECRET, encryptValue(config.webhookSecret.trim()))
-            .putString(KEY_WEBHOOK_URL, config.webhookUrl.trim())
-            .putBoolean(KEY_EVT_ORDER, config.notifyOnOrder)
-            .putBoolean(KEY_EVT_CERT, config.notifyOnCertificate)
-            .putBoolean(KEY_EVT_WHOIS, config.notifyOnWhois)
-            .apply()
+        prefs.edit {
+            putString(KEY_API_TOKEN, encryptValue(config.apiToken.trim()))
+            putString(KEY_WEBHOOK_SECRET, encryptValue(config.webhookSecret.trim()))
+            putString(KEY_WEBHOOK_URL, config.webhookUrl.trim())
+            putBoolean(KEY_EVT_ORDER, config.notifyOnOrder)
+            putBoolean(KEY_EVT_CERT, config.notifyOnCertificate)
+            putBoolean(KEY_EVT_WHOIS, config.notifyOnWhois)
+        }
     }
 
     fun loadPrivacySettings(): PrivacyShieldSettings {
@@ -76,12 +77,12 @@ class EnterpriseSecurityStore(context: Context) {
     }
 
     fun savePrivacySettings(settings: PrivacyShieldSettings) {
-        prefs.edit()
-            .putBoolean(KEY_PRIV_SCREEN_LOCK, settings.screenCaptureLock)
-            .putBoolean(KEY_PRIV_ZERO_TRACKER, settings.zeroTrackerMode)
-            .putBoolean(KEY_PRIV_HTTPS_ONLY, settings.strictHttpsOnly)
-            .putBoolean(KEY_PRIV_REDACT_PII, settings.redactPiiOnExport)
-            .apply()
+        prefs.edit {
+            putBoolean(KEY_PRIV_SCREEN_LOCK, settings.screenCaptureLock)
+            putBoolean(KEY_PRIV_ZERO_TRACKER, settings.zeroTrackerMode)
+            putBoolean(KEY_PRIV_HTTPS_ONLY, settings.strictHttpsOnly)
+            putBoolean(KEY_PRIV_REDACT_PII, settings.redactPiiOnExport)
+        }
     }
 
     private fun getOrCreateKey(): SecretKey? {
@@ -101,6 +102,23 @@ class EnterpriseSecurityStore(context: Context) {
                 .build()
             gen.init(spec)
             gen.generateKey()
+        } catch (_: Exception) {
+            getOrCreateSoftwareFallbackKey()
+        }
+    }
+
+    private fun getOrCreateSoftwareFallbackKey(): SecretKey? {
+        return try {
+            val encoded = prefs.getString(KEY_FALLBACK_WRAP, null)
+            val rawKey = if (encoded != null) {
+                Base64.decode(encoded, Base64.NO_WRAP)
+            } else {
+                ByteArray(32).also {
+                    SecureRandom().nextBytes(it)
+                    prefs.edit { putString(KEY_FALLBACK_WRAP, Base64.encodeToString(it, Base64.NO_WRAP)) }
+                }
+            }
+            SecretKeySpec(rawKey, "AES")
         } catch (_: Exception) {
             null
         }
@@ -141,6 +159,7 @@ class EnterpriseSecurityStore(context: Context) {
         private const val KEY_API_TOKEN = "enc_api_token"
         private const val KEY_WEBHOOK_SECRET = "enc_webhook_secret"
         private const val KEY_WEBHOOK_URL = "webhook_url"
+        private const val KEY_FALLBACK_WRAP = "sw_wrap_material"
         private const val KEY_EVT_ORDER = "evt_order"
         private const val KEY_EVT_CERT = "evt_cert"
         private const val KEY_EVT_WHOIS = "evt_whois"

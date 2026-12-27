@@ -12,10 +12,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Autorenew
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
@@ -46,9 +46,7 @@ import com.example.data.local.EnterpriseApiConfig
 import com.example.data.local.EnterpriseSecurityStore
 import com.example.data.local.WebhookTestResult
 import com.example.domain.AppLanguage
-import com.example.ui.theme.AlertRose
-import com.example.ui.theme.SovereignGold
-import com.example.ui.theme.VerifiedEmerald
+import com.example.ui.theme.AlphaTheme
 
 @Composable
 fun EnterpriseApiSettingsCard(
@@ -71,6 +69,7 @@ fun EnterpriseApiSettingsCard(
     var showSecret by remember { mutableStateOf(false) }
 
     val urlValid = webhookUrl.isBlank() || EnterpriseSecurityStore.isValidHttpsWebhook(webhookUrl)
+    val extended = AlphaTheme.colors
 
     Card(
         modifier = modifier
@@ -78,7 +77,7 @@ fun EnterpriseApiSettingsCard(
             .testTag("enterprise_api_settings_card"),
         shape = MaterialTheme.shapes.extraLarge,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, SovereignGold.copy(alpha = 0.55f))
+        border = BorderStroke(1.dp, extended.goldAccent.copy(alpha = 0.55f))
     ) {
         Column(
             modifier = Modifier
@@ -90,7 +89,7 @@ fun EnterpriseApiSettingsCard(
                 Icon(
                     imageVector = Icons.Filled.Key,
                     contentDescription = null,
-                    tint = SovereignGold,
+                    tint = extended.goldAccent,
                     modifier = Modifier.size(22.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
@@ -109,7 +108,7 @@ fun EnterpriseApiSettingsCard(
                 Icon(
                     imageVector = Icons.Filled.Lock,
                     contentDescription = "AES Encrypted",
-                    tint = VerifiedEmerald,
+                    tint = extended.emeraldAccent,
                     modifier = Modifier.size(18.dp)
                 )
             }
@@ -135,7 +134,7 @@ fun EnterpriseApiSettingsCard(
                             Icon(
                                 imageVector = Icons.Filled.Autorenew,
                                 contentDescription = "Generate Token",
-                                tint = SovereignGold
+                                tint = extended.goldAccent
                             )
                         }
                     }
@@ -155,7 +154,7 @@ fun EnterpriseApiSettingsCard(
                     {
                         Text(
                             text = if (language == AppLanguage.AR) "يجب أن يبدأ الرابط بـ https:// لحماية البيانات" else "Must be a valid https:// endpoint",
-                            color = AlertRose
+                            color = extended.roseAccent
                         )
                     }
                 } else null,
@@ -185,7 +184,7 @@ fun EnterpriseApiSettingsCard(
                             Icon(
                                 imageVector = Icons.Filled.Autorenew,
                                 contentDescription = "Generate Secret",
-                                tint = SovereignGold
+                                tint = extended.goldAccent
                             )
                         }
                     }
@@ -212,10 +211,11 @@ fun EnterpriseApiSettingsCard(
             )
 
             if (webhookTestResult != null) {
-                val tint = if (webhookTestResult.success) VerifiedEmerald else AlertRose
+                val tint = if (webhookTestResult.success) extended.emeraldAccent else extended.roseAccent
+                val bgTint = if (webhookTestResult.success) extended.emeraldContainer else extended.roseContainer
                 Surface(
                     shape = RoundedCornerShape(10.dp),
-                    color = tint.copy(alpha = 0.14f),
+                    color = bgTint.copy(alpha = 0.65f),
                     border = BorderStroke(1.dp, tint.copy(alpha = 0.6f))
                 ) {
                     Text(
@@ -277,14 +277,14 @@ fun EnterpriseApiSettingsCard(
                         .height(48.dp)
                         .testTag("test_webhook_button"),
                     shape = MaterialTheme.shapes.small,
-                    border = BorderStroke(1.dp, SovereignGold)
+                    border = BorderStroke(1.dp, extended.goldAccent)
                 ) {
                     if (isTestingWebhook) {
-                        CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = SovereignGold)
+                        CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = extended.goldAccent)
                     } else {
-                        Icon(Icons.Filled.Send, contentDescription = null, tint = SovereignGold, modifier = Modifier.size(16.dp))
+                        Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null, tint = extended.goldAccent, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text(if (language == AppLanguage.AR) "اختبار Webhook" else "Test Webhook", color = SovereignGold, maxLines = 1)
+                        Text(if (language == AppLanguage.AR) "اختبار Webhook" else "Test Webhook", color = extended.goldAccent, maxLines = 1)
                     }
                 }
             }

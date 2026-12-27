@@ -46,12 +46,12 @@ import com.example.domain.AppLanguage
 import com.example.domain.AudienceSegment
 import com.example.domain.BiText
 import com.example.domain.BrandConstants
+import com.example.domain.CryptoTimestampEngine
 import com.example.domain.HostingCatalog
 import com.example.domain.HostingPlan
 import com.example.domain.PdfInvoiceExporter
+import com.example.ui.theme.AlphaTheme
 import com.example.ui.theme.JetBrainsMonoFontFamily
-import com.example.ui.theme.SovereignGold
-import com.example.ui.theme.VerifiedEmerald
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -59,9 +59,9 @@ import kotlin.math.roundToInt
 fun HostingCalculatorWidget(
     language: AppLanguage,
     onConfigureCustomPlan: (HostingPlan) -> Unit,
+    modifier: Modifier = Modifier,
     redactPiiOnExport: Boolean = false,
-    onShowMessage: (String) -> Unit = {},
-    modifier: Modifier = Modifier
+    onShowMessage: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
 
@@ -99,15 +99,23 @@ fun HostingCalculatorWidget(
         val bytes = pendingPdfBytes
         if (uri != null && bytes != null) {
             runCatching {
-                context.contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
+                val outStream = context.contentResolver.openOutputStream(uri)
+                    ?: throw IllegalStateException("Cannot open PDF destination stream")
+                outStream.use { it.write(bytes) }
             }.onSuccess {
                 onShowMessage(
                     if (language == AppLanguage.AR) "تم تصدير الفاتورة الضريبية بصيغة PDF بنجاح" else "Tax-compliant PDF invoice exported"
+                )
+            }.onFailure {
+                onShowMessage(
+                    if (language == AppLanguage.AR) "تعذر حفظ ملف الفاتورة PDF" else "Failed to export PDF invoice"
                 )
             }
         }
         pendingPdfBytes = null
     }
+
+    val extended = AlphaTheme.colors
 
     Card(
         modifier = modifier
@@ -115,7 +123,7 @@ fun HostingCalculatorWidget(
             .testTag("hosting_cost_calculator"),
         shape = MaterialTheme.shapes.extraLarge,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-        border = BorderStroke(1.dp, SovereignGold.copy(alpha = 0.55f))
+        border = BorderStroke(1.dp, extended.goldAccent.copy(alpha = 0.55f))
     ) {
         Column(
             modifier = Modifier
@@ -132,7 +140,7 @@ fun HostingCalculatorWidget(
                     Icon(
                         imageVector = Icons.Filled.Calculate,
                         contentDescription = null,
-                        tint = SovereignGold,
+                        tint = extended.goldAccent,
                         modifier = Modifier.size(22.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
@@ -145,7 +153,7 @@ fun HostingCalculatorWidget(
                         Text(
                             text = estimate.recommendedTier.get(language),
                             style = MaterialTheme.typography.bodySmall,
-                            color = SovereignGold
+                            color = extended.goldAccent
                         )
                     }
                 }
@@ -242,8 +250,8 @@ fun HostingCalculatorWidget(
 
             Surface(
                 shape = RoundedCornerShape(10.dp),
-                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.7f),
-                border = BorderStroke(1.dp, VerifiedEmerald.copy(alpha = 0.45f))
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
+                border = BorderStroke(1.dp, extended.emeraldAccent.copy(alpha = 0.45f))
             ) {
                 Row(
                     modifier = Modifier
@@ -260,7 +268,7 @@ fun HostingCalculatorWidget(
                     Text(
                         text = String.format(Locale.US, "$%.2f USD", totalWithTax),
                         style = MaterialTheme.typography.labelLarge.copy(fontFamily = JetBrainsMonoFontFamily),
-                        color = VerifiedEmerald
+                        color = extended.emeraldAccent
                     )
                 }
             }
@@ -319,7 +327,12 @@ fun HostingCalculatorWidget(
                             redactPii = redactPiiOnExport
                         )
                         pendingPdfBytes = PdfInvoiceExporter.renderTaxInvoicePdf(payload)
-                        savePdfLauncher.launch("${payload.invoiceNumber}_Tax_Invoice.pdf")
+                        savePdfLauncher.launch(
+                            CryptoTimestampEngine.sanitizeDownloadFilename(
+                                "${payload.invoiceNumber}_Tax_Invoice.pdf",
+                                "Tax_Invoice.pdf"
+                            )
+                        )
                     },
                     modifier = Modifier
                         .weight(1.15f)
@@ -327,8 +340,8 @@ fun HostingCalculatorWidget(
                         .testTag("calc_export_pdf_button"),
                     shape = MaterialTheme.shapes.small,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = SovereignGold,
-                        contentColor = Color(0xFF261A00)
+                        containerColor = extended.goldAccent,
+                        contentColor = extended.onGoldAccent
                     )
                 ) {
                     Icon(Icons.Filled.PictureAsPdf, contentDescription = null, modifier = Modifier.size(17.dp))
@@ -403,7 +416,7 @@ private fun SliderSpecRow(
                 .fillMaxWidth()
                 .testTag(tag),
             colors = SliderDefaults.colors(
-                thumbColor = SovereignGold,
+                thumbColor = AlphaTheme.colors.goldAccent,
                 activeTrackColor = MaterialTheme.colorScheme.primary
             )
         )
