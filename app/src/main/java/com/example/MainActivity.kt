@@ -8,6 +8,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.fragment.app.FragmentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -68,6 +69,7 @@ import com.example.domain.CryptoTimestampEngine
 import com.example.domain.VipAccentTheme
 import com.example.ui.MainViewModel
 import com.example.ui.components.AlphaPlatformTopBar
+import com.example.ui.components.BiometricSessionGateOverlay
 import com.example.ui.components.SovereignSplashCrestOverlay
 import com.example.ui.screens.AuthScreen
 import com.example.ui.screens.DocumentationVaultScreen
@@ -77,6 +79,7 @@ import com.example.ui.screens.TelemetryScreen
 import com.example.ui.screens.WebPortalScreen
 import com.example.ui.screens.authStateFlow
 import com.example.ui.screens.signOutUser
+import com.example.security.configureAppCheck
 import com.example.ui.theme.AlphaDataPulseTheme
 import com.google.firebase.Firebase
 import com.google.firebase.auth.auth
@@ -96,17 +99,20 @@ private enum class PortalDestination(
     PORTAL("portal", BiText("الموقع", "Web"), Icons.Filled.Language, Icons.Outlined.Language)
 }
 
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        configureAppCheck(this, intent)
         enableEdgeToEdge()
         setContent {
             val auth = remember { Firebase.auth }
             val currentUser by auth.authStateFlow()
                 .collectAsStateWithLifecycle(initialValue = auth.currentUser)
+            var freshlySignedIn by rememberSaveable { mutableStateOf(false) }
 
             val user = currentUser
             if (user == null) {
+                freshlySignedIn = false
                 var authLang by rememberSaveable { mutableStateOf(AppLanguage.AR) }
                 var authTime by remember { mutableStateOf(CryptoTimestampEngine.captureNow()) }
                 LaunchedEffect(Unit) {
@@ -131,7 +137,7 @@ class MainActivity : ComponentActivity() {
                             onToggleLanguage = {
                                 authLang = if (authLang == AppLanguage.AR) AppLanguage.EN else AppLanguage.AR
                             },
-                            onAuthSuccess = {}
+                            onAuthSuccess = { freshlySignedIn = true }
                         )
                     }
                 }
@@ -147,10 +153,15 @@ class MainActivity : ComponentActivity() {
                             displayName = user.displayName.orEmpty(),
                             email = user.email
                         )
+                        if (freshlySignedIn) {
+                            viewModel.unlockOperatorSession("Google Identity")
+                            freshlySignedIn = false
+                        }
                     }
                     AlphaDataPulseApp(
                         viewModel = viewModel,
                         onSignOut = {
+                            freshlySignedIn = false
                             viewModel.clearCloudSession()
                             signOutUser(
                                 credentialManager = credentialManager,
@@ -386,6 +397,8 @@ fun AlphaDataPulseApp(
                                     planForOrder = uiState.selectedPlanForOrder,
                                     prefilledDomain = uiState.prefilledDomainForOrder,
                                     redactPiiOnExport = uiState.privacySettings.redactPiiOnExport,
+                                    operatorName = uiState.cloudDisplayName,
+                                    operatorEmail = uiState.cloudEmail,
                                     onSelectSegment = viewModel::selectSegment,
                                     onOpenOrderSheet = { plan -> viewModel.openOrderSheet(plan) },
                                     onDismissOrderSheet = viewModel::dismissOrderSheet,
@@ -430,6 +443,14 @@ fun AlphaDataPulseApp(
                                     onSubmitMemberApplication = viewModel::submitMemberApplication,
                                     onReviewMemberApplication = viewModel::reviewMemberApplication,
                                     onDeleteMemberApplication = viewModel::deleteMemberApplication,
+                                    onLockSession = viewModel::lockOperatorSession,
+                                    onBiometricVerified = viewModel::unlockOperatorSession,
+                                    geminiState = uiState.geminiState,
+                                    geminiChatTurns = uiState.geminiChatTurns,
+                                    geminiPostureBrief = uiState.geminiPostureBrief,
+                                    onAskGemini = viewModel::askGeminiOperator,
+                                    onGenerateGeminiPosture = viewModel::generateGeminiStructuredPosture,
+                                    onClearGeminiChat = viewModel::clearGeminiCopilot,
                                     onShowMessage = { msg ->
                                         scope.launch { snackbarHostState.showSnackbar(msg) }
                                     }
@@ -478,6 +499,17 @@ fun AlphaDataPulseApp(
                     liveTime = uiState.liveTime,
                     onDismiss = { showSplashCrest = false }
                 )
+
+                if (uiState.isOperatorSessionLocked && !showSplashCrest) {
+                    BiometricSessionGateOverlay(
+                        language = uiState.language,
+                        liveTime = uiState.liveTime,
+                        operatorName = uiState.cloudDisplayName,
+                        operatorEmail = uiState.cloudEmail,
+                        onUnlockSuccess = viewModel::unlockOperatorSession,
+                        onSignOut = onSignOut
+                    )
+                }
             }
         }
     }

@@ -25,11 +25,18 @@ import com.example.domain.SecurityRemediationGenerator
 import com.example.domain.ServiceRoute
 import com.example.domain.SigningAlgorithm
 import com.example.domain.SimulatedRegionStatus
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
+import com.example.security.BiometricAvailability
+import com.example.security.BiometricOperatorAuthManager
+import com.example.domain.AppLanguage
+import com.example.domain.SovereignGeminiCopilotEngine
 import com.example.domain.SslDnsInspectorService
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+
 
 class ExampleUnitTest {
 
@@ -594,5 +601,179 @@ class ExampleUnitTest {
         assertTrue(html.contains("&lt;script&gt;alert(1)&lt;/script&gt;"))
         assertTrue(html.contains(BrandConstants.BRAND_SIGNATURE))
         assertTrue(html.contains("APPROVED"))
+    }
+
+    @Test
+    fun `enterprise billing statement computes multi-order tax ledger and exports multipage pdf`() {
+        val sampleOrders = (1..18).map { idx ->
+            HostingOrderEntity(
+                id = idx,
+                orderRef = "ORD-EG-${7700 + idx}",
+                planId = "ent-sovereign",
+                planTitle = "Sovereign Cloud #$idx",
+                segmentLabel = "Enterprise",
+                clientName = "Nile Cloud Corp",
+                domainOrProject = "node$idx.alphadatapulse.eg",
+                regionCode = if (idx % 2 == 0) "EG-CAI-01" else "DE-FRA-01",
+                billingCycle = "Annual",
+                totalPriceUsd = 1000,
+                cairoTime = "2026-12-26 12:00:00",
+                utcTime = "2026-12-26T10:00:00Z",
+                epochMillis = 1766743200000L,
+                sha256Seal = "deadbeef".repeat(8),
+                signingAlgorithm = SigningAlgorithm.HYBRID_PQC_WOTS.id,
+                pqcSeal = "a".repeat(128)
+            )
+        }
+
+        val statement = PdfInvoiceExporter.buildEnterpriseBillingStatement(
+            orders = sampleOrders,
+            organizationName = "Nile Cloud Corp",
+            operatorEmail = "ops@alphadatapulse.eg",
+            vatPercent = 14.0,
+            redactPii = true
+        )
+
+        assertEquals(18, statement.items.size)
+        assertEquals(18, statement.pqcSealedCount)
+        assertEquals(18000.0, statement.totalSubtotalUsd, 0.01)
+        assertEquals(2520.0, statement.totalVatUsd, 0.01)
+        assertEquals(20520.0, statement.grandTotalUsd, 0.01)
+        assertTrue(statement.organizationName.contains("[PII Redacted]"))
+        assertTrue(statement.operatorEmail.contains("[PII Redacted]"))
+        assertEquals(64, statement.sha256LedgerDigest.length)
+        assertEquals(128, statement.pqcPublicRoot.length)
+
+        val pdfBytes = PdfInvoiceExporter.renderEnterpriseStatementPdf(statement)
+        val pdfText = pdfBytes.toString(Charsets.US_ASCII)
+        assertTrue(pdfText.startsWith("%PDF-1.4"))
+        assertTrue(pdfText.contains("%%EOF"))
+        assertTrue(pdfText.contains("/Count 2"))
+        assertTrue(pdfText.contains(statement.statementNumber))
+    }
+
+    @Test
+    fun `certificate and member kyc pdf generators mask pii and output valid pdfs`() {
+        val snapshot = CryptoTimestampEngine.captureNow(1766757600000L)
+        val cert = TimestampCertificateEntity(
+            id = 5,
+            certificateCode = "ADP-EG-55005",
+            projectTitle = "Alpha Cloud Registry",
+            ownerName = "AboYoussef",
+            category = "Enterprise Portal",
+            resourceUrl = BrandConstants.OFFICIAL_PORTAL_URL,
+            notes = "Signed timestamp asset",
+            cairoTime = "${snapshot.cairoDate} ${snapshot.cairoTime}",
+            utcTime = snapshot.utcIso,
+            epochMillis = snapshot.epochMillis,
+            sha256Hash = "12ab34cd".repeat(8),
+            brandSignature = BrandConstants.BRAND_SIGNATURE,
+            platformName = BrandConstants.PLATFORM_NAME,
+            signingAlgorithm = SigningAlgorithm.HYBRID_PQC_WOTS.id,
+            pqcPublicKey = "c".repeat(128),
+            pqcSignature = "d".repeat(2144)
+        )
+        val certPdf = PdfInvoiceExporter.renderCertificatePdf(cert, redactPii = true).toString(Charsets.US_ASCII)
+        assertTrue(certPdf.startsWith("%PDF-1.4"))
+        assertTrue(certPdf.contains("%%EOF"))
+        assertTrue(certPdf.contains("ADP-EG-55005"))
+        assertTrue(certPdf.contains("[PII Redacted]"))
+
+        val member = MemberApplicationEntity(
+            id = 8,
+            applicationCode = "MEM-EG-88008",
+            fullName = "Tarek El-Masry",
+            nationalIdNumber = "29901011234567",
+            email = "tarek@alphadatapulse.eg",
+            phone = "+201011223344",
+            organizationOrRole = "Infra Architect",
+            requestedTier = "Enterprise Flagship",
+            frontIdPhotoPath = "/tmp/front.jpg",
+            frontIdPhotoSha256 = "f".repeat(64),
+            backIdPhotoPath = "/tmp/back.jpg",
+            backIdPhotoSha256 = "e".repeat(64),
+            idMediaSha256 = "9".repeat(64),
+            approvalStatus = MemberApprovalStatus.APPROVED.id,
+            reviewerSignature = BrandConstants.BRAND_SIGNATURE,
+            reviewedAtCairo = "${snapshot.cairoDate} ${snapshot.cairoTime}",
+            cairoTime = "${snapshot.cairoDate} ${snapshot.cairoTime}",
+            utcTime = snapshot.utcIso,
+            epochMillis = snapshot.epochMillis,
+            sha256Seal = "a".repeat(64),
+            signingAlgorithm = SigningAlgorithm.HYBRID_PQC_WOTS.id,
+            pqcPublicKey = "b".repeat(128),
+            pqcSignature = "c".repeat(2144)
+        )
+        val memberPdf = PdfInvoiceExporter.renderMemberKycPdf(member).toString(Charsets.US_ASCII)
+        assertTrue(memberPdf.startsWith("%PDF-1.4"))
+        assertTrue(memberPdf.contains("%%EOF"))
+        assertTrue(memberPdf.contains("299********567"))
+        assertFalse(memberPdf.contains("29901011234567"))
+    }
+
+    @Test
+    fun `biometric operator auth manager maps hardware status and sdk authenticators safely`() {
+        assertEquals(BiometricAvailability.AVAILABLE, BiometricOperatorAuthManager.mapCanAuthenticateCode(BiometricManager.BIOMETRIC_SUCCESS))
+        assertEquals(BiometricAvailability.NO_HARDWARE, BiometricOperatorAuthManager.mapCanAuthenticateCode(BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE))
+        assertEquals(BiometricAvailability.HARDWARE_UNAVAILABLE, BiometricOperatorAuthManager.mapCanAuthenticateCode(BiometricManager.BIOMETRIC_ERROR_HW_UNAVAILABLE))
+        assertEquals(BiometricAvailability.NOT_ENROLLED, BiometricOperatorAuthManager.mapCanAuthenticateCode(BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED))
+        assertEquals(BiometricAvailability.UNAVAILABLE, BiometricOperatorAuthManager.mapCanAuthenticateCode(-99))
+
+        val legacyAuth = BiometricOperatorAuthManager.supportedAuthenticators(sdkInt = 28)
+        assertEquals(BiometricManager.Authenticators.BIOMETRIC_WEAK, legacyAuth)
+
+        val modernAuth = BiometricOperatorAuthManager.supportedAuthenticators(sdkInt = 34)
+        assertEquals(
+            BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.DEVICE_CREDENTIAL,
+            modernAuth
+        )
+
+        assertTrue(
+            BiometricOperatorAuthManager.authenticationTypeLabel(
+                BiometricPrompt.AUTHENTICATION_RESULT_TYPE_BIOMETRIC,
+                AppLanguage.EN
+            ).contains("Biometric")
+        )
+        assertTrue(
+            BiometricOperatorAuthManager.authenticationTypeLabel(
+                BiometricPrompt.AUTHENTICATION_RESULT_TYPE_DEVICE_CREDENTIAL,
+                AppLanguage.AR
+            ).contains("PIN")
+        )
+    }
+
+    @Test
+    fun `gemini copilot engine parses structured posture json and builds infra context safely`() {
+        val telemetry = EdgeTelemetryService.initialTelemetry().mapIndexed { idx, item ->
+            item.copy(currentLatencyMs = 15 + idx * 10, isOnline = true)
+        }
+        val failover = DnsFailoverSimulator.restoreAllRegions("2026-12-26 17:00:00")
+        val contextSummary = SovereignGeminiCopilotEngine.buildLiveInfraContextSummary(
+            telemetryList = telemetry,
+            failoverState = failover,
+            securityAudit = null,
+            sslDnsReport = null,
+            orderCount = 3,
+            certificateCount = 5,
+            memberCount = 2,
+            language = AppLanguage.EN
+        )
+        assertTrue(contextSummary.contains("EG-CAI-01=15ms"))
+        assertTrue(contextSummary.contains("Sealed Orders: 3"))
+        assertTrue(contextSummary.contains("PQC Timestamp Certificates: 5"))
+
+        // Verify transient vs non-transient failure classification
+        assertTrue(
+            SovereignGeminiCopilotEngine.isTransientServerMessage("Service unavailable 503 due to high demand")
+        )
+        assertTrue(
+            SovereignGeminiCopilotEngine.isTransientServerMessage("429 Too Many Requests: quota reached")
+        )
+        assertFalse(
+            SovereignGeminiCopilotEngine.isTransientServerMessage("HTTP 403 App Check token invalid")
+        )
+        assertFalse(
+            SovereignGeminiCopilotEngine.isTransientServerMessage("HTTP 400 Invalid thinking level")
+        )
     }
 }

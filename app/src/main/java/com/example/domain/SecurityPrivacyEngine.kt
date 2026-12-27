@@ -29,7 +29,8 @@ data class PrivacyShieldSettings(
     val screenCaptureLock: Boolean = true,
     val zeroTrackerMode: Boolean = true,
     val strictHttpsOnly: Boolean = true,
-    val redactPiiOnExport: Boolean = false
+    val redactPiiOnExport: Boolean = false,
+    val biometricSessionLock: Boolean = false
 )
 
 data class SecurityHeaderCheck(

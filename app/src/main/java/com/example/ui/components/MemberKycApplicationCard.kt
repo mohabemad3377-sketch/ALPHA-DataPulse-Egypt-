@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.GppGood
 import androidx.compose.material.icons.filled.HourglassTop
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -75,7 +76,8 @@ fun MemberKycApplicationCard(
     onUpdateStatus: (MemberApprovalStatus, String, String) -> Unit,
     onDownloadReceipt: () -> Unit,
     onDelete: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onDownloadPdf: () -> Unit = {}
 ) {
     val extended = AlphaTheme.colors
     val status = MemberApprovalStatus.fromId(member.approvalStatus)
@@ -466,7 +468,20 @@ fun MemberKycApplicationCard(
                 ) {
                     Icon(Icons.Filled.Download, contentDescription = null, modifier = Modifier.size(17.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text(if (language == AppLanguage.AR) "إيصال العضوية" else "Receipt", maxLines = 1)
+                    Text(if (language == AppLanguage.AR) "إيصال HTML" else "HTML", maxLines = 1)
+                }
+
+                OutlinedButton(
+                    onClick = onDownloadPdf,
+                    modifier = Modifier
+                        .height(48.dp)
+                        .testTag("download_member_pdf_${member.id}"),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
+                    shape = MaterialTheme.shapes.small
+                ) {
+                    Icon(Icons.Filled.PictureAsPdf, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(17.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("PDF", maxLines = 1)
                 }
             }
         }

@@ -72,7 +72,8 @@ class EnterpriseSecurityStore(context: Context) {
             screenCaptureLock = prefs.getBoolean(KEY_PRIV_SCREEN_LOCK, true),
             zeroTrackerMode = prefs.getBoolean(KEY_PRIV_ZERO_TRACKER, true),
             strictHttpsOnly = prefs.getBoolean(KEY_PRIV_HTTPS_ONLY, true),
-            redactPiiOnExport = prefs.getBoolean(KEY_PRIV_REDACT_PII, false)
+            redactPiiOnExport = prefs.getBoolean(KEY_PRIV_REDACT_PII, false),
+            biometricSessionLock = prefs.getBoolean(KEY_PRIV_BIOMETRIC_LOCK, false)
         )
     }
 
@@ -82,6 +83,7 @@ class EnterpriseSecurityStore(context: Context) {
             putBoolean(KEY_PRIV_ZERO_TRACKER, settings.zeroTrackerMode)
             putBoolean(KEY_PRIV_HTTPS_ONLY, settings.strictHttpsOnly)
             putBoolean(KEY_PRIV_REDACT_PII, settings.redactPiiOnExport)
+            putBoolean(KEY_PRIV_BIOMETRIC_LOCK, settings.biometricSessionLock)
         }
     }
 
@@ -167,6 +169,7 @@ class EnterpriseSecurityStore(context: Context) {
         private const val KEY_PRIV_ZERO_TRACKER = "priv_zero_tracker"
         private const val KEY_PRIV_HTTPS_ONLY = "priv_https_only"
         private const val KEY_PRIV_REDACT_PII = "priv_redact_pii"
+        private const val KEY_PRIV_BIOMETRIC_LOCK = "priv_biometric_lock"
 
         fun isValidHttpsWebhook(url: String): Boolean {
             val trimmed = url.trim()

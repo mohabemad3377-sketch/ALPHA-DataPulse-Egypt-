@@ -48,17 +48,26 @@ import com.example.domain.PqcCryptoEngine
 import com.example.domain.PrivacyShieldSettings
 import com.example.domain.SigningAlgorithm
 import com.example.domain.SimulatedRegionStatus
+import com.example.domain.GeminiChatTurn
+import com.example.domain.GeminiCopilotUiState
+import com.example.domain.GeminiPostureBrief
+import com.example.domain.SovereignGeminiCopilotEngine
 import com.example.domain.SslDnsInspectionReport
 import com.example.domain.TlsCertificateInspection
 import com.example.domain.VipAccentTheme
+import com.example.data.local.HostingOrderEntity
 import com.example.ui.MainViewModel
 import com.example.ui.components.AlphaPlatformTopBar
+import com.example.ui.components.BiometricSessionGateOverlay
 import com.example.ui.components.ClusterHealthMonitorWidget
 import com.example.ui.components.DnsFailoverAndHeatmapWidget
 import com.example.ui.components.EdgePingTerminalWidget
+import com.example.ui.components.GeminiCopilotWidget
+import com.example.ui.components.GlobalNodesMapWidget
 import com.example.ui.components.MemberKycDashboardWidget
 import com.example.ui.components.OperationsMaintenanceWidget
 import com.example.ui.components.ScreenShowcaseGalleryWidget
+import com.example.ui.components.SecurityPrivacyCenterWidget
 import com.example.ui.components.SovereignSplashCrestOverlay
 import com.example.ui.components.SslDnsInspectorWidget
 import com.example.ui.screens.AuthScreen
@@ -1013,5 +1022,254 @@ class ExampleRobolectricTest {
         composeRule.onNodeWithTag("home_open_member_kyc_button").assertIsDisplayed().performClick()
         composeRule.waitForIdle()
         assertTrue(openedKyc)
+    }
+
+    @Test
+    fun `enterprise security store and viewModel persist biometric session lock and activity logs`() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val store = EnterpriseSecurityStore(context)
+        store.savePrivacySettings(PrivacyShieldSettings(biometricSessionLock = true))
+        assertTrue(store.loadPrivacySettings().biometricSessionLock)
+
+        val vm = MainViewModel(context)
+
+        assertTrue(vm.uiState.value.isOperatorSessionLocked)
+        vm.unlockOperatorSession("Biometric Hardware")
+        assertFalse(vm.uiState.value.isOperatorSessionLocked)
+        assertEquals("Biometric Hardware", vm.uiState.value.biometricAuthMethodLabel)
+        assertNotNull(vm.uiState.value.biometricLastVerifiedCairo)
+        assertTrue(vm.uiState.value.activityFeed.any { it.actionType == "BIOMETRIC_AUTH" })
+
+        vm.lockOperatorSession()
+        assertTrue(vm.uiState.value.isOperatorSessionLocked)
+        assertTrue(vm.uiState.value.activityFeed.any { it.actionType == "BIOMETRIC_LOCK" })
+
+        store.savePrivacySettings(PrivacyShieldSettings(biometricSessionLock = false))
+    }
+
+    @Test
+    fun `ui cuj - global nodes map renders pulsing canvas hover callout and switches datacenter chips`() {
+        val telemetry = EdgeTelemetryService.initialTelemetry().mapIndexed { idx, item ->
+            item.copy(
+                currentLatencyMs = 12 + idx * 14,
+                isOnline = true,
+                latencyHistoryMs = listOf(12 + idx * 14)
+            )
+        }
+
+        composeRule.setContent {
+            AlphaDataPulseTheme(darkTheme = true, accentTheme = VipAccentTheme.GOLD) {
+                Column(modifier = androidx.compose.ui.Modifier.verticalScroll(rememberScrollState())) {
+                    GlobalNodesMapWidget(
+                        language = AppLanguage.EN,
+                        telemetryList = telemetry
+                    )
+                }
+            }
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag("global_map_canvas").assertIsDisplayed()
+        composeRule.onNodeWithTag("map_hover_callout").assertIsDisplayed()
+
+        composeRule.onNodeWithTag("map_city_DE-FRA-01").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("DE-FRA-01 • 26ms").assertIsDisplayed()
+
+        composeRule.onNodeWithTag("map_city_US-NYC-01").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("US-NYC-01 • 40ms").assertIsDisplayed()
+
+        composeRule.onNodeWithTag("map_city_JP-TYO-01").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("JP-TYO-01 • 54ms").assertIsDisplayed()
+    }
+
+    @Test
+    fun `ui cuj - hosting plans displays enterprise billing ledger pdf card and per-order pdf export`() {
+        val now = CryptoTimestampEngine.captureNow(1766757600000L)
+        val sampleOrder = HostingOrderEntity(
+            id = 1,
+            orderRef = "ORD-77099",
+            planId = "ent-sovereign",
+            planTitle = "Sovereign Cloud",
+            segmentLabel = "Enterprise",
+            clientName = "Nile FinTech Ltd",
+            domainOrProject = "nilefintech.eg",
+            regionCode = "EG-CAI-01",
+            billingCycle = "Annual",
+            totalPriceUsd = 2990,
+            cairoTime = "${now.cairoDate} ${now.cairoTime}",
+            utcTime = now.utcIso,
+            epochMillis = now.epochMillis,
+            sha256Seal = "abcd1234".repeat(8),
+            signingAlgorithm = SigningAlgorithm.HYBRID_PQC_WOTS.id,
+            pqcSeal = "f".repeat(128)
+        )
+
+        composeRule.setContent {
+            AlphaDataPulseTheme(darkTheme = false, accentTheme = VipAccentTheme.GOLD) {
+                HostingPlansScreen(
+                    language = AppLanguage.EN,
+                    liveTime = now,
+                    selectedSegment = AudienceSegment.ALL,
+                    orders = listOf(sampleOrder),
+                    planForOrder = null,
+                    onSelectSegment = {},
+                    onOpenOrderSheet = {},
+                    onDismissOrderSheet = {},
+                    onSubmitOrder = { _, _, _, _, _, _ -> },
+                    onDeleteOrder = {},
+                    operatorName = "AboYoussef",
+                    operatorEmail = "ops@alphadatapulse.eg"
+                )
+            }
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag("hosting_plans_lazy_column")
+            .performScrollToNode(hasTestTag("enterprise_billing_ledger_card"))
+        composeRule.onNodeWithTag("enterprise_billing_ledger_card").assertIsDisplayed()
+        composeRule.onNodeWithTag("export_enterprise_statement_pdf").assertIsDisplayed()
+
+        composeRule.onNodeWithTag("hosting_plans_lazy_column")
+            .performScrollToNode(hasTestTag("order_pdf_1"))
+        composeRule.onNodeWithTag("order_pdf_1").assertIsDisplayed()
+    }
+
+    @Test
+    fun `ui cuj - biometric session gate overlay and security privacy center biometric controls`() {
+        val now = CryptoTimestampEngine.captureNow(1766757600000L)
+        var signedOutClicked = false
+        var lockRequested = false
+        var latestPrivacy = PrivacyShieldSettings()
+
+        composeRule.setContent {
+            AlphaDataPulseTheme(darkTheme = true, accentTheme = VipAccentTheme.CYAN) {
+                Column(modifier = androidx.compose.ui.Modifier.verticalScroll(rememberScrollState())) {
+                    SecurityPrivacyCenterWidget(
+                        language = AppLanguage.EN,
+                        privacySettings = latestPrivacy,
+                        isAuditing = false,
+                        auditReport = null,
+                        onUpdatePrivacySettings = { latestPrivacy = it },
+                        onRunSecurityAudit = {},
+                        onShowMessage = {},
+                        onLockSession = { lockRequested = true },
+                        onBiometricVerified = {}
+                    )
+                    BiometricSessionGateOverlay(
+                        language = AppLanguage.EN,
+                        liveTime = now,
+                        operatorName = "Sovereign Operator",
+                        operatorEmail = "ops@alphadatapulse.eg",
+                        onUnlockSuccess = {},
+                        onSignOut = { signedOutClicked = true }
+                    )
+                }
+            }
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag("priv_switch_biometric_lock").performScrollTo().performClick()
+        assertTrue(latestPrivacy.biometricSessionLock)
+        composeRule.onNodeWithTag("verify_biometric_now_button").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("lock_session_now_button").performScrollTo().performClick()
+        assertTrue(lockRequested)
+
+        composeRule.onNodeWithTag("biometric_session_gate").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("biometric_unlock_button").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("biometric_sign_out_button").performScrollTo().performClick()
+        assertTrue(signedOutClicked)
+    }
+
+    @Test
+    fun `ui cuj - gemini copilot widget submits prompts renders structured posture card and surfaces errors`() {
+        var submittedPrompt = ""
+        var structuredRequested = false
+        var cleared = false
+        var state by mutableStateOf<GeminiCopilotUiState>(
+            GeminiCopilotUiState.Streaming("Inspecting EG-CAI-01 latency...", "gemini-4-hydrogen")
+        )
+        val sampleBrief = GeminiPostureBrief(
+            executiveVerdict = "All 4 Anycast regions healthy with PQC enabled.",
+            riskLevel = "LOW",
+            readinessScore = 95,
+            activeNodeSummary = "Cairo 12ms | Frankfurt 28ms",
+            priorityActions = listOf("Keep App Check enforced", "Rotate webhook token"),
+            modelUsed = "gemini-4-hydrogen",
+            generatedAtCairo = "2026-12-26 17:15:00"
+        )
+        val sampleTurns = listOf(
+            GeminiChatTurn(1L, true, "Check Anycast health", "operator", "17:14:00"),
+            GeminiChatTurn(2L, false, "Cairo EG-CAI-01 routing is nominal.", "gemini-4-hydrogen", "17:14:02")
+        )
+
+        composeRule.setContent {
+            AlphaDataPulseTheme(darkTheme = true, accentTheme = VipAccentTheme.GOLD) {
+                Column(modifier = androidx.compose.ui.Modifier.verticalScroll(rememberScrollState())) {
+                    GeminiCopilotWidget(
+                        language = AppLanguage.EN,
+                        copilotState = state,
+                        chatTurns = sampleTurns,
+                        latestPostureBrief = sampleBrief,
+                        onAskGemini = { submittedPrompt = it },
+                        onGenerateStructuredPosture = { structuredRequested = true },
+                        onClearChat = { cleared = true }
+                    )
+                }
+            }
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag("gemini_copilot_card").assertIsDisplayed()
+        composeRule.onNodeWithTag("gemini_posture_card").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("READINESS 95/100 • LOW").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("gemini_turn_2").performScrollTo().assertIsDisplayed()
+
+        // Switch state to Idle to test interactive controls
+        state = GeminiCopilotUiState.Idle
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag("gemini_quick_anycast").performScrollTo().performClick()
+        assertTrue(submittedPrompt.contains("Anycast"))
+
+        composeRule.onNodeWithTag("gemini_prompt_input").performScrollTo().performTextInput("Audit Tokyo node")
+        composeRule.onNodeWithTag("gemini_send_button").performScrollTo().performClick()
+        assertEquals("Audit Tokyo node", submittedPrompt)
+
+        composeRule.onNodeWithTag("gemini_structured_audit_button").performScrollTo().performClick()
+        assertTrue(structuredRequested)
+
+        composeRule.onNodeWithTag("gemini_clear_button").performScrollTo().performClick()
+        assertTrue(cleared)
+
+        // Verify structured JSON parser under Android org.json runtime
+        val rawJson = """
+            {
+              "executiveVerdict": "Cairo and Frankfurt Anycast routing nominal with hybrid PQC active.",
+              "riskLevel": "LOW",
+              "readinessScore": 96,
+              "activeNodeSummary": "4/4 Anycast edge PoPs online",
+              "priorityActions": [
+                "Maintain HSTS preload max-age >= 63072000",
+                "Rotate webhook secret quarterly"
+              ]
+            }
+        """.trimIndent()
+        val parsedBrief = SovereignGeminiCopilotEngine.parsePostureBriefJson(
+            rawJson = rawJson,
+            modelUsed = "gemini-4-hydrogen",
+            cairoTime = "2026-12-26 17:05:00"
+        )
+        assertEquals("LOW", parsedBrief.riskLevel)
+        assertEquals(96, parsedBrief.readinessScore)
+        assertEquals(2, parsedBrief.priorityActions.size)
+
+        // Transparent error state check
+        state = GeminiCopilotUiState.Error("App Check attestation missing")
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("gemini_error_card").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("App Check attestation missing").performScrollTo().assertIsDisplayed()
     }
 }

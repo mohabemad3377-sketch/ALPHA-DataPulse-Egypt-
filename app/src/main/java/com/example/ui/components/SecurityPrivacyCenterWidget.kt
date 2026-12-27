@@ -18,6 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.EnhancedEncryption
+import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.Security
@@ -50,6 +51,7 @@ import com.example.domain.LiveSecurityAuditReport
 import com.example.domain.PrivacyShieldSettings
 import com.example.domain.SecurityRemediationGenerator
 import com.example.domain.WebDesignAndComparisonCatalog
+import com.example.security.BiometricOperatorAuthManager
 import com.example.ui.theme.AlphaTheme
 import com.example.ui.theme.JetBrainsMonoFontFamily
 
@@ -62,11 +64,14 @@ fun SecurityPrivacyCenterWidget(
     onUpdatePrivacySettings: (PrivacyShieldSettings) -> Unit,
     onRunSecurityAudit: (String) -> Unit,
     onShowMessage: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onLockSession: (() -> Unit)? = null,
+    onBiometricVerified: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
     var targetUrlInput by remember { mutableStateOf(WebDesignAndComparisonCatalog.COMPETITOR_URL) }
     val extended = AlphaTheme.colors
+    val bioAvailability = remember(context) { BiometricOperatorAuthManager.checkAvailability(context) }
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -154,6 +159,78 @@ fun SecurityPrivacyCenterWidget(
                         onUpdatePrivacySettings(privacySettings.copy(redactPiiOnExport = it))
                     }
                 )
+
+                PrivacySwitchRow(
+                    title = if (language == AppLanguage.AR) "قفل الجلسة بالبصمة الحيوية (Biometric Auth)" else "Biometric Operator Session Lock",
+                    subtitle = if (language == AppLanguage.AR) {
+                        "حالة المستشعر: ${bioAvailability.label.ar}"
+                    } else {
+                        "Sensor status: ${bioAvailability.label.en}"
+                    },
+                    checked = privacySettings.biometricSessionLock,
+                    tag = "priv_switch_biometric_lock",
+                    onCheckedChange = {
+                        onUpdatePrivacySettings(privacySettings.copy(biometricSessionLock = it))
+                    }
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = {
+                            BiometricOperatorAuthManager.authenticateOperator(
+                                context = context,
+                                language = language,
+                                onSuccess = { method ->
+                                    onBiometricVerified(method)
+                                },
+                                onError = { _, msg ->
+                                    onShowMessage(msg)
+                                },
+                                onFailedAttempt = {
+                                    onShowMessage(
+                                        if (language == AppLanguage.AR) "فشل التحقق من البصمة" else "Biometric authentication failed"
+                                    )
+                                }
+                            )
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .testTag("verify_biometric_now_button"),
+                        shape = MaterialTheme.shapes.small,
+                        border = BorderStroke(1.dp, extended.emeraldAccent)
+                    ) {
+                        Icon(Icons.Filled.Fingerprint, contentDescription = null, tint = extended.emeraldAccent, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = if (language == AppLanguage.AR) "اختبار البصمة" else "Verify Biometric",
+                            color = extended.emeraldAccent,
+                            maxLines = 1
+                        )
+                    }
+
+                    if (onLockSession != null) {
+                        OutlinedButton(
+                            onClick = onLockSession,
+                            modifier = Modifier
+                                .height(48.dp)
+                                .testTag("lock_session_now_button"),
+                            shape = MaterialTheme.shapes.small,
+                            border = BorderStroke(1.dp, extended.goldAccent)
+                        ) {
+                            Icon(Icons.Filled.Lock, contentDescription = null, tint = extended.goldAccent, modifier = Modifier.size(17.dp))
+                            Spacer(modifier = Modifier.width(5.dp))
+                            Text(
+                                text = if (language == AppLanguage.AR) "قفل الجلسة" else "Lock Session",
+                                color = extended.goldAccent,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
             }
         }
 

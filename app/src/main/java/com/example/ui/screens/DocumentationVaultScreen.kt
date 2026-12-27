@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.GppGood
+import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material3.Button
@@ -74,14 +75,19 @@ import com.example.domain.AppLanguage
 import com.example.domain.BiText
 import com.example.domain.BrandConstants
 import com.example.domain.CryptoTimestampEngine
+import com.example.domain.GeminiChatTurn
+import com.example.domain.GeminiCopilotUiState
+import com.example.domain.GeminiPostureBrief
 import com.example.domain.LiveSecurityAuditReport
 import com.example.domain.LiveTimeSnapshot
 import com.example.domain.MaintenanceDiagnosticReport
+import com.example.domain.PdfInvoiceExporter
 import com.example.domain.PrivacyShieldSettings
 import com.example.domain.ReceiptFormatter
 import com.example.domain.SigningAlgorithm
 import com.example.ui.components.CopyrightSealFooterCard
 import com.example.ui.components.EnterpriseApiSettingsCard
+import com.example.ui.components.GeminiCopilotWidget
 import com.example.ui.components.MemberKycDashboardWidget
 import com.example.ui.components.OperationsMaintenanceWidget
 import com.example.ui.components.SecurityPrivacyCenterWidget
@@ -147,12 +153,22 @@ fun DocumentationVaultScreen(
         reviewerSignature: String,
         reviewerNote: String
     ) -> Unit = { _, _, _, _ -> },
-    onDeleteMemberApplication: (Int) -> Unit = {}
+    onDeleteMemberApplication: (Int) -> Unit = {},
+    onLockSession: (() -> Unit)? = null,
+    onBiometricVerified: (String) -> Unit = {},
+    geminiState: GeminiCopilotUiState = GeminiCopilotUiState.Idle,
+    geminiChatTurns: List<GeminiChatTurn> = emptyList(),
+    geminiPostureBrief: GeminiPostureBrief? = null,
+    onAskGemini: (String) -> Unit = {},
+    onGenerateGeminiPosture: () -> Unit = {},
+    onClearGeminiChat: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val extended = AlphaTheme.colors
     var pendingDownloadCert by remember { mutableStateOf<TimestampCertificateEntity?>(null) }
+    var pendingPdfCert by remember { mutableStateOf<TimestampCertificateEntity?>(null) }
     var pendingDownloadMember by remember { mutableStateOf<MemberApplicationEntity?>(null) }
+    var pendingPdfMember by remember { mutableStateOf<MemberApplicationEntity?>(null) }
     var selectedSection by remember { mutableStateOf(VaultSection.ALL) }
 
     LaunchedEffect(vaultFocusKyc) {
@@ -189,6 +205,56 @@ fun DocumentationVaultScreen(
             }
         }
         pendingDownloadCert = null
+    }
+
+    val savePdfCertLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/pdf")
+    ) { uri ->
+        val cert = pendingPdfCert
+        if (uri != null && cert != null) {
+            runCatching {
+                val pdfBytes = PdfInvoiceExporter.renderCertificatePdf(cert, redactPii = privacySettings.redactPiiOnExport)
+                val outStream = context.contentResolver.openOutputStream(uri)
+                    ?: throw IllegalStateException("Cannot open target PDF stream")
+                outStream.use { it.write(pdfBytes) }
+            }.onSuccess {
+                onShowMessage(
+                    if (language == AppLanguage.AR) {
+                        "تم تصدير شهادة التوثيق ${cert.certificateCode} كملف PDF"
+                    } else {
+                        "Exported certificate ${cert.certificateCode} as PDF"
+                    }
+                )
+            }.onFailure {
+                onShowMessage(if (language == AppLanguage.AR) "تعذر تصدير PDF" else "Failed to export PDF")
+            }
+        }
+        pendingPdfCert = null
+    }
+
+    val savePdfMemberLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/pdf")
+    ) { uri ->
+        val member = pendingPdfMember
+        if (uri != null && member != null) {
+            runCatching {
+                val pdfBytes = PdfInvoiceExporter.renderMemberKycPdf(member)
+                val outStream = context.contentResolver.openOutputStream(uri)
+                    ?: throw IllegalStateException("Cannot open target PDF stream")
+                outStream.use { it.write(pdfBytes) }
+            }.onSuccess {
+                onShowMessage(
+                    if (language == AppLanguage.AR) {
+                        "تم تصدير شهادة اعتماد العضو ${member.applicationCode} PDF"
+                    } else {
+                        "Exported member KYC PDF for ${member.applicationCode}"
+                    }
+                )
+            }.onFailure {
+                onShowMessage(if (language == AppLanguage.AR) "تعذر تصدير ملف العضوية PDF" else "Failed to export KYC PDF")
+            }
+        }
+        pendingPdfMember = null
     }
 
     val saveMemberReceiptLauncher = rememberLauncherForActivityResult(
@@ -244,7 +310,8 @@ fun DocumentationVaultScreen(
         LazyColumn(
             modifier = Modifier
                 .widthIn(max = 840.dp)
-                .fillMaxSize(),
+                .fillMaxSize()
+                .testTag("vault_lazy_column"),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
@@ -487,6 +554,14 @@ fun DocumentationVaultScreen(
                         )
                         saveReceiptLauncher.launch(safeName)
                     },
+                    onDownloadPdf = {
+                        pendingPdfCert = cert
+                        val safeName = CryptoTimestampEngine.sanitizeDownloadFilename(
+                            "${cert.certificateCode}_Certificate.pdf",
+                            "Certificate.pdf"
+                        )
+                        savePdfCertLauncher.launch(safeName)
+                    },
                     onCopyHash = {
                         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                         clipboard.setPrimaryClip(ClipData.newPlainText("SHA-256 Seal", cert.sha256Hash))
@@ -545,12 +620,32 @@ fun DocumentationVaultScreen(
                             )
                             saveMemberReceiptLauncher.launch(safeName)
                         },
+                        onDownloadPdf = { member ->
+                            pendingPdfMember = member
+                            val safeName = CryptoTimestampEngine.sanitizeDownloadFilename(
+                                "${member.applicationCode}_Member_KYC.pdf",
+                                "Member_KYC.pdf"
+                            )
+                            savePdfMemberLauncher.launch(safeName)
+                        },
                         onShowMessage = onShowMessage
                     )
                 }
             }
 
             if (selectedSection == VaultSection.ALL || selectedSection == VaultSection.OPERATIONS) {
+                item {
+                    GeminiCopilotWidget(
+                        language = language,
+                        copilotState = geminiState,
+                        chatTurns = geminiChatTurns,
+                        latestPostureBrief = geminiPostureBrief,
+                        onAskGemini = onAskGemini,
+                        onGenerateStructuredPosture = onGenerateGeminiPosture,
+                        onClearChat = onClearGeminiChat
+                    )
+                }
+
                 item {
                     OperationsMaintenanceWidget(
                         language = language,
@@ -564,7 +659,8 @@ fun DocumentationVaultScreen(
                         onSignOut = onSignOut,
                         onRunMaintenanceCheck = onRunMaintenanceCheck,
                         onCompactCache = onCompactCache,
-                        onShowMessage = onShowMessage
+                        onShowMessage = onShowMessage,
+                        onLockSession = onLockSession
                     )
                 }
 
@@ -576,7 +672,9 @@ fun DocumentationVaultScreen(
                         auditReport = securityAuditReport,
                         onUpdatePrivacySettings = onUpdatePrivacySettings,
                         onRunSecurityAudit = onRunSecurityAudit,
-                        onShowMessage = onShowMessage
+                        onShowMessage = onShowMessage,
+                        onLockSession = onLockSession,
+                        onBiometricVerified = onBiometricVerified
                     )
                 }
 
@@ -608,7 +706,8 @@ private fun CertificateCard(
     onDownloadReceipt: () -> Unit,
     onCopyHash: () -> Unit,
     onShare: () -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    onDownloadPdf: () -> Unit = {}
 ) {
     val extended = AlphaTheme.colors
     Card(
@@ -762,7 +861,7 @@ private fun CertificateCard(
                 Button(
                     onClick = onDownloadReceipt,
                     modifier = Modifier
-                        .weight(1.15f)
+                        .weight(1f)
                         .height(48.dp)
                         .testTag("download_receipt_${cert.id}"),
                     shape = MaterialTheme.shapes.small,
@@ -778,9 +877,27 @@ private fun CertificateCard(
                     )
                     Spacer(modifier = Modifier.width(5.dp))
                     Text(
-                        text = if (language == AppLanguage.AR) "تحميل الإيصال" else "Receipt",
+                        text = if (language == AppLanguage.AR) "HTML" else "HTML",
                         maxLines = 1
                     )
+                }
+
+                OutlinedButton(
+                    onClick = onDownloadPdf,
+                    modifier = Modifier
+                        .height(48.dp)
+                        .testTag("download_cert_pdf_${cert.id}"),
+                    shape = MaterialTheme.shapes.small,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary)
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.PictureAsPdf,
+                        contentDescription = if (language == AppLanguage.AR) "تصدير الشهادة PDF" else "Export Certificate PDF",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(17.dp)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("PDF", maxLines = 1)
                 }
             }
         }

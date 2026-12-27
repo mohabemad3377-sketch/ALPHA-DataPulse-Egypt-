@@ -28,6 +28,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Login
 import androidx.compose.material.icons.filled.CloudSync
+import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.GppGood
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Security
@@ -70,6 +71,7 @@ import com.example.R
 import com.example.domain.AppLanguage
 import com.example.domain.BrandConstants
 import com.example.domain.LiveTimeSnapshot
+import com.example.security.BiometricOperatorAuthManager
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.SovereignGold
 import com.example.ui.theme.VerifiedEmerald
@@ -230,6 +232,7 @@ fun AuthScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val credentialManager = remember(context) { CredentialManager.create(context) }
+    val bioAvailability = remember(context) { BiometricOperatorAuthManager.checkAvailability(context) }
 
     var isLoading by remember { mutableStateOf(false) }
     var authError by remember { mutableStateOf<String?>(null) }
@@ -405,6 +408,14 @@ fun AuthScreen(
                             "تشفير AES-256-GCM وتوقيع PQC-WOTS512 المقاوم للكم"
                         } else {
                             "AES-256-GCM key vault & hybrid PQC-WOTS512 sealing"
+                        }
+                    )
+                    AuthFeatureLine(
+                        icon = Icons.Filled.Fingerprint,
+                        text = if (language == AppLanguage.AR) {
+                            "حماية جلسة المشغّل بالبصمة (${bioAvailability.label.ar})"
+                        } else {
+                            "Operator session lock (${bioAvailability.label.en})"
                         }
                     )
 

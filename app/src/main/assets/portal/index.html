@@ -203,6 +203,12 @@
       transform-origin: center;
       animation: pulseRing 2.2s infinite cubic-bezier(0.22, 1, 0.36, 1);
     }
+    .node-pulse-secondary {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: pulseRing 2.2s infinite cubic-bezier(0.22, 1, 0.36, 1);
+      animation-delay: 1.1s;
+    }
     .node-halo {
       transform-box: fill-box;
       transform-origin: center;
@@ -213,18 +219,25 @@
       cursor: pointer;
       transform-box: fill-box;
       transform-origin: center;
-      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), filter 0.28s ease;
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), filter 0.32s ease;
     }
     .map-node:hover {
-      transform: scale(1.18);
-      filter: drop-shadow(0 0 12px var(--node-glow, #22D3EE)) drop-shadow(0 0 22px rgba(245, 185, 66, 0.55));
+      transform: scale(1.22);
+      filter: drop-shadow(0 0 14px var(--node-glow, #22D3EE)) drop-shadow(0 0 26px rgba(245, 185, 66, 0.65));
+    }
+    .map-node:hover .node-halo {
+      opacity: 0.9;
     }
     .map-node.active .node-core {
       stroke: #FFFFFF;
       stroke-width: 2.6;
     }
+    @keyframes dashFlow {
+      to { stroke-dashoffset: -36; }
+    }
     .route-arc {
       transition: stroke-opacity 0.25s ease, stroke-width 0.25s ease;
+      animation: dashFlow 2.4s linear infinite;
     }
     .route-arc:hover {
       stroke-opacity: 1;
@@ -551,24 +564,28 @@
           <g id="map-node-EG-CAI-01" class="map-node active" style="--node-glow:#F5B942" onclick="selectMapNode('EG-CAI-01')" onmouseenter="hoverMapNode('EG-CAI-01')" onmouseleave="hoverMapNode(null)">
             <circle class="node-halo" cx="469" cy="126" r="14" fill="rgba(245,185,66,0.28)"/>
             <circle class="node-pulse" cx="469" cy="126" r="10" fill="none" stroke="#F5B942"/>
+            <circle class="node-pulse-secondary" cx="469" cy="126" r="10" fill="none" stroke="#F5B942" style="animation-delay:1.1s"/>
             <circle class="node-core" cx="469" cy="126" r="6.5" fill="#F5B942" stroke="#060C18" stroke-width="2"/>
             <text x="469" y="148" text-anchor="middle" fill="#F5B942" font-size="11" font-weight="bold">CAIRO • EG-CAI-01</text>
           </g>
           <g id="map-node-DE-FRA-01" class="map-node" style="--node-glow:#22D3EE" onclick="selectMapNode('DE-FRA-01')" onmouseenter="hoverMapNode('DE-FRA-01')" onmouseleave="hoverMapNode(null)">
             <circle class="node-halo" cx="419" cy="84" r="13" fill="rgba(34,211,238,0.26)"/>
             <circle class="node-pulse" cx="419" cy="84" r="10" fill="none" stroke="#22D3EE" style="animation-delay:0.45s"/>
+            <circle class="node-pulse-secondary" cx="419" cy="84" r="10" fill="none" stroke="#22D3EE" style="animation-delay:1.55s"/>
             <circle class="node-core" cx="419" cy="84" r="6" fill="#22D3EE" stroke="#060C18" stroke-width="2"/>
             <text x="419" y="69" text-anchor="middle" fill="#22D3EE" font-size="10.5" font-weight="bold">FRANKFURT</text>
           </g>
           <g id="map-node-US-NYC-01" class="map-node" style="--node-glow:#10B981" onclick="selectMapNode('US-NYC-01')" onmouseenter="hoverMapNode('US-NYC-01')" onmouseleave="hoverMapNode(null)">
             <circle class="node-halo" cx="235" cy="104" r="13" fill="rgba(16,185,129,0.26)"/>
             <circle class="node-pulse" cx="235" cy="104" r="10" fill="none" stroke="#10B981" style="animation-delay:0.9s"/>
+            <circle class="node-pulse-secondary" cx="235" cy="104" r="10" fill="none" stroke="#10B981" style="animation-delay:2.0s"/>
             <circle class="node-core" cx="235" cy="104" r="6" fill="#10B981" stroke="#060C18" stroke-width="2"/>
             <text x="235" y="89" text-anchor="middle" fill="#10B981" font-size="10.5" font-weight="bold">NEW YORK</text>
           </g>
           <g id="map-node-JP-TYO-01" class="map-node" style="--node-glow:#38BDF8" onclick="selectMapNode('JP-TYO-01')" onmouseenter="hoverMapNode('JP-TYO-01')" onmouseleave="hoverMapNode(null)">
             <circle class="node-halo" cx="710" cy="115" r="13" fill="rgba(56,189,248,0.26)"/>
             <circle class="node-pulse" cx="710" cy="115" r="10" fill="none" stroke="#38BDF8" style="animation-delay:1.35s"/>
+            <circle class="node-pulse-secondary" cx="710" cy="115" r="10" fill="none" stroke="#38BDF8" style="animation-delay:2.45s"/>
             <circle class="node-core" cx="710" cy="115" r="6" fill="#38BDF8" stroke="#060C18" stroke-width="2"/>
             <text x="710" y="137" text-anchor="middle" fill="#38BDF8" font-size="10.5" font-weight="bold">TOKYO</text>
           </g>

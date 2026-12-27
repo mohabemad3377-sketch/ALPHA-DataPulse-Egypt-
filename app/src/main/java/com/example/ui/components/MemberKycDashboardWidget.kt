@@ -95,7 +95,8 @@ fun MemberKycDashboardWidget(
     onDeleteApplication: (Int) -> Unit,
     onDownloadReceipt: (MemberApplicationEntity) -> Unit,
     onShowMessage: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onDownloadPdf: (MemberApplicationEntity) -> Unit = {}
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -754,6 +755,7 @@ fun MemberKycDashboardWidget(
                         onReviewApplication(member.id, newStatus, sig, note)
                     },
                     onDownloadReceipt = { onDownloadReceipt(member) },
+                    onDownloadPdf = { onDownloadPdf(member) },
                     onDelete = { onDeleteApplication(member.id) }
                 )
             }

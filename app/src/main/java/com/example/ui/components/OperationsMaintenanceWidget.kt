@@ -21,6 +21,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CleaningServices
 import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.PlayCircleFilled
 import androidx.compose.material.icons.filled.WarningAmber
@@ -65,7 +66,8 @@ fun OperationsMaintenanceWidget(
     onRunMaintenanceCheck: () -> Unit,
     onCompactCache: () -> Unit,
     onShowMessage: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onLockSession: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
 
@@ -179,6 +181,22 @@ fun OperationsMaintenanceWidget(
                             },
                             maxLines = 1
                         )
+                    }
+
+                    if (onLockSession != null) {
+                        OutlinedButton(
+                            onClick = onLockSession,
+                            modifier = Modifier
+                                .height(48.dp)
+                                .testTag("operator_biometric_lock_button"),
+                            shape = MaterialTheme.shapes.small,
+                            border = BorderStroke(1.dp, extended.goldAccent.copy(alpha = 0.8f)),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = extended.goldAccent)
+                        ) {
+                            Icon(Icons.Filled.Fingerprint, contentDescription = null, modifier = Modifier.size(17.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(if (language == AppLanguage.AR) "قفل" else "Lock", maxLines = 1)
+                        }
                     }
 
                     if (onSignOut != null) {

@@ -36,9 +36,16 @@ import com.example.domain.PingLogEntry
 import com.example.domain.PrivacyShieldSettings
 import com.example.domain.SigningAlgorithm
 import com.example.domain.SslDnsInspectionReport
+import android.util.Log
+import com.example.domain.GeminiChatTurn
+import com.example.domain.GeminiCopilotUiState
+import com.example.domain.GeminiPostureBrief
+import com.example.domain.SovereignGeminiCopilotEngine
 import com.example.domain.SslDnsInspectorService
 import com.example.domain.VipAccentTheme
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -82,7 +89,13 @@ data class PlatformUiState(
     val cloudDisplayName: String = "",
     val isInspectingSslDns: Boolean = false,
     val sslDnsReport: SslDnsInspectionReport? = null,
-    val vaultFocusKyc: Boolean = false
+    val vaultFocusKyc: Boolean = false,
+    val isOperatorSessionLocked: Boolean = false,
+    val biometricLastVerifiedCairo: String? = null,
+    val biometricAuthMethodLabel: String = "",
+    val geminiState: GeminiCopilotUiState = GeminiCopilotUiState.Idle,
+    val geminiChatTurns: List<GeminiChatTurn> = emptyList(),
+    val geminiPostureBrief: GeminiPostureBrief? = null
 )
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
@@ -116,10 +129,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     init {
         val bootNow = CryptoTimestampEngine.captureNow()
+        val loadedPrivacy = securityStore.loadPrivacySettings()
         _uiState.update {
             it.copy(
                 enterpriseConfig = securityStore.loadConfig(),
-                privacySettings = securityStore.loadPrivacySettings(),
+                privacySettings = loadedPrivacy,
+                isOperatorSessionLocked = loadedPrivacy.biometricSessionLock,
                 activityFeed = listOf(
                     ActivityLogItem(
                         id = "boot_${bootNow.epochMillis}",
@@ -259,7 +274,216 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 cloudUid = null,
                 cloudDisplayName = "",
                 cloudEmail = null,
-                lastCloudSyncCairo = null
+                lastCloudSyncCairo = null,
+                isOperatorSessionLocked = false
+            )
+        }
+    }
+
+    fun lockOperatorSession() {
+        _uiState.update { state ->
+            state.copy(
+                isOperatorSessionLocked = true,
+                verificationBanner = if (state.language == AppLanguage.AR) {
+                    "تم قفل جلسة المشغّل — يلزم التحقق الحيوي لإعادة الفتح"
+                } else {
+                    "Operator session locked — biometric auth required"
+                }
+            )
+        }
+        logActivity(
+            actionType = "BIOMETRIC_LOCK",
+            title = "Operator Session Locked",
+            detail = "Awaiting androidx.biometric verification",
+            surface = "APP",
+            status = "OK"
+        )
+    }
+
+    fun unlockOperatorSession(methodLabel: String) {
+        val now = CryptoTimestampEngine.captureNow()
+        _uiState.update { state ->
+            state.copy(
+                isOperatorSessionLocked = false,
+                biometricLastVerifiedCairo = "${now.cairoDate} ${now.cairoTime}",
+                biometricAuthMethodLabel = methodLabel,
+                verificationBanner = if (state.language == AppLanguage.AR) {
+                    "تم التحقق بنجاح عبر: $methodLabel"
+                } else {
+                    "Authenticated operator session via $methodLabel"
+                }
+            )
+        }
+        logActivity(
+            actionType = "BIOMETRIC_AUTH",
+            title = "Biometric Session Verified",
+            detail = "Method: $methodLabel at ${now.cairoDate} ${now.cairoTime}",
+            surface = "APP",
+            status = "OK"
+        )
+    }
+
+    private fun buildCurrentInfraContext(): String {
+        val state = _uiState.value
+        return SovereignGeminiCopilotEngine.buildLiveInfraContextSummary(
+            telemetryList = state.nodeTelemetry,
+            failoverState = state.dnsFailoverState,
+            securityAudit = state.securityAuditReport,
+            sslDnsReport = state.sslDnsReport,
+            orderCount = orders.value.size,
+            certificateCount = certificates.value.size,
+            memberCount = memberApplications.value.size,
+            language = state.language
+        )
+    }
+
+    fun askGeminiOperator(prompt: String) {
+        val cleanPrompt = prompt.trim()
+        if (cleanPrompt.isBlank()) return
+        val now = CryptoTimestampEngine.captureNow()
+        val userTurn = GeminiChatTurn(
+            id = now.epochMillis,
+            isUser = true,
+            text = cleanPrompt,
+            modelUsed = "operator",
+            cairoTime = now.cairoTime
+        )
+        val historySnapshot = _uiState.value.geminiChatTurns
+        val infraContext = buildCurrentInfraContext()
+        _uiState.update { state ->
+            state.copy(
+                geminiState = GeminiCopilotUiState.Loading,
+                geminiChatTurns = (state.geminiChatTurns + userTurn).takeLast(12)
+            )
+        }
+        viewModelScope.launch {
+            try {
+                val (replyText, modelUsed) = SovereignGeminiCopilotEngine.streamChatTurn(
+                    historyTurns = historySnapshot,
+                    userPrompt = cleanPrompt,
+                    infraContext = infraContext,
+                    onChunk = { accumulated, modelName ->
+                        _uiState.update {
+                            it.copy(geminiState = GeminiCopilotUiState.Streaming(accumulated, modelName))
+                        }
+                    }
+                )
+                if (replyText.isNotBlank()) {
+                    val replyNow = CryptoTimestampEngine.captureNow()
+                    val modelTurn = GeminiChatTurn(
+                        id = replyNow.epochMillis + 1L,
+                        isUser = false,
+                        text = replyText,
+                        modelUsed = modelUsed,
+                        cairoTime = replyNow.cairoTime
+                    )
+                    _uiState.update { state ->
+                        state.copy(
+                            geminiState = GeminiCopilotUiState.Success(replyText, modelUsed),
+                            geminiChatTurns = (state.geminiChatTurns + modelTurn).takeLast(12)
+                        )
+                    }
+                    logActivity(
+                        actionType = "GEMINI_COPILOT",
+                        title = "Gemini Copilot Reply ($modelUsed)",
+                        detail = cleanPrompt.take(80),
+                        surface = "APP",
+                        status = "OK"
+                    )
+                } else {
+                    _uiState.update {
+                        it.copy(geminiState = GeminiCopilotUiState.Error("Gemini returned an empty response."))
+                    }
+                }
+            } catch (e: TimeoutCancellationException) {
+                Log.e("MainViewModel", "Gemini chat timed out after failover", e)
+                _uiState.update { state ->
+                    state.copy(
+                        geminiState = GeminiCopilotUiState.Error(
+                            if (state.language == AppLanguage.AR) {
+                                "انتهت مهلة الاتصال بنموذج Gemini. حاول مرة أخرى."
+                            } else {
+                                "Gemini request timed out after fallback. Please try again."
+                            }
+                        )
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("MainViewModel", "Gemini chat failed", e)
+                _uiState.update {
+                    it.copy(
+                        geminiState = GeminiCopilotUiState.Error(
+                            e.localizedMessage ?: "Gemini request failed."
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    fun generateGeminiStructuredPosture() {
+        val infraContext = buildCurrentInfraContext()
+        _uiState.update { it.copy(geminiState = GeminiCopilotUiState.Loading) }
+        viewModelScope.launch {
+            try {
+                val now = CryptoTimestampEngine.captureNow()
+                val brief = SovereignGeminiCopilotEngine.streamStructuredPostureBrief(
+                    infraContext = infraContext,
+                    cairoTime = "${now.cairoDate} ${now.cairoTime}"
+                )
+                _uiState.update { state ->
+                    state.copy(
+                        geminiState = GeminiCopilotUiState.Success(
+                            text = brief.executiveVerdict,
+                            modelUsed = brief.modelUsed,
+                            structuredBrief = brief
+                        ),
+                        geminiPostureBrief = brief
+                    )
+                }
+                logActivity(
+                    actionType = "GEMINI_AUDIT",
+                    title = "Gemini Structured Readiness (${brief.readinessScore}/100)",
+                    detail = "${brief.riskLevel} • ${brief.modelUsed}",
+                    surface = "APP",
+                    status = "OK"
+                )
+            } catch (e: TimeoutCancellationException) {
+                Log.e("MainViewModel", "Gemini structured audit timed out", e)
+                _uiState.update { state ->
+                    state.copy(
+                        geminiState = GeminiCopilotUiState.Error(
+                            if (state.language == AppLanguage.AR) {
+                                "انتهت مهلة تحليل الجاهزية عبر Gemini."
+                            } else {
+                                "Structured readiness analysis timed out. Please try again."
+                            }
+                        )
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("MainViewModel", "Gemini structured audit failed", e)
+                _uiState.update {
+                    it.copy(
+                        geminiState = GeminiCopilotUiState.Error(
+                            e.localizedMessage ?: "Failed to generate Gemini readiness brief."
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    fun clearGeminiCopilot() {
+        _uiState.update {
+            it.copy(
+                geminiState = GeminiCopilotUiState.Idle,
+                geminiChatTurns = emptyList(),
+                geminiPostureBrief = null
             )
         }
     }

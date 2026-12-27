@@ -90,11 +90,36 @@ fun HostingPlansScreen(
     modifier: Modifier = Modifier,
     prefilledDomain: String = "",
     redactPiiOnExport: Boolean = false,
+    operatorName: String = BrandConstants.BRAND_SIGNATURE,
+    operatorEmail: String? = null,
     onShowMessage: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
     var pendingReceiptOrder by remember { mutableStateOf<HostingOrderEntity?>(null) }
     var pendingPdfOrder by remember { mutableStateOf<HostingOrderEntity?>(null) }
+    var pendingStatementPdf by remember { mutableStateOf<ByteArray?>(null) }
+
+    val saveStatementPdfLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/pdf")
+    ) { uri ->
+        val bytes = pendingStatementPdf
+        if (uri != null && bytes != null) {
+            runCatching {
+                val outStream = context.contentResolver.openOutputStream(uri)
+                    ?: throw IllegalStateException("Cannot open statement output stream")
+                outStream.use { it.write(bytes) }
+            }.onSuccess {
+                onShowMessage(
+                    if (language == AppLanguage.AR) "تم تصدير كشف الفوترة الضريبية الشامل (PDF)" else "Exported full Enterprise Tax Statement (PDF)"
+                )
+            }.onFailure {
+                onShowMessage(
+                    if (language == AppLanguage.AR) "تعذر تصدير كشف الفوترة PDF" else "Failed to export Enterprise Statement PDF"
+                )
+            }
+        }
+        pendingStatementPdf = null
+    }
 
     val savePdfLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/pdf")
@@ -162,7 +187,8 @@ fun HostingPlansScreen(
         LazyColumn(
             modifier = Modifier
                 .widthIn(max = 840.dp)
-                .fillMaxSize(),
+                .fillMaxSize()
+                .testTag("hosting_plans_lazy_column"),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
@@ -219,6 +245,91 @@ fun HostingPlansScreen(
                     language = language,
                     onConfigure = { onOpenOrderSheet(plan) }
                 )
+            }
+
+            item {
+                val statementPreview = remember(orders, operatorName, operatorEmail, redactPiiOnExport) {
+                    PdfInvoiceExporter.buildEnterpriseBillingStatement(
+                        orders = orders,
+                        organizationName = operatorName.ifBlank { BrandConstants.BRAND_SIGNATURE },
+                        operatorEmail = operatorEmail,
+                        vatPercent = 14.0,
+                        redactPii = redactPiiOnExport
+                    )
+                }
+                val extended = AlphaTheme.colors
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("enterprise_billing_ledger_card"),
+                    shape = MaterialTheme.shapes.large,
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    border = BorderStroke(1.dp, extended.goldAccent.copy(alpha = 0.6f))
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = if (language == AppLanguage.AR) {
+                                        "سجل الفوترة الضريبية الشامل للمؤسسات"
+                                    } else {
+                                        "Enterprise Billing & Tax Ledger (PDF)"
+                                    },
+                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = if (language == AppLanguage.AR) {
+                                        "عدد الطلبات: ${statementPreview.items.size} • الصافي: $${String.format(java.util.Locale.US, "%.2f", statementPreview.totalSubtotalUsd)} • الإجمالي بـ 14% ضريبة: $${String.format(java.util.Locale.US, "%.2f", statementPreview.grandTotalUsd)}"
+                                    } else {
+                                        "Orders: ${statementPreview.items.size} • Net: $${String.format(java.util.Locale.US, "%.2f", statementPreview.totalSubtotalUsd)} • Total incl. 14% VAT: $${String.format(java.util.Locale.US, "%.2f", statementPreview.grandTotalUsd)}"
+                                    },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                        Button(
+                            onClick = {
+                                pendingStatementPdf = PdfInvoiceExporter.renderEnterpriseStatementPdf(statementPreview)
+                                saveStatementPdfLauncher.launch(
+                                    CryptoTimestampEngine.sanitizeDownloadFilename(
+                                        "${statementPreview.statementNumber}_Enterprise_Tax_Statement.pdf",
+                                        "Enterprise_Tax_Statement.pdf"
+                                    )
+                                )
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                                .testTag("export_enterprise_statement_pdf"),
+                            shape = MaterialTheme.shapes.small,
+                            colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                                containerColor = extended.goldAccent,
+                                contentColor = extended.onGoldAccent
+                            )
+                        ) {
+                            Icon(Icons.Filled.PictureAsPdf, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = if (language == AppLanguage.AR) {
+                                    "تصدير كشف الحساب والفاتورة الضريبية PDF"
+                                } else {
+                                    "Export Full Tax Statement PDF"
+                                }
+                            )
+                        }
+                    }
+                }
             }
 
             if (orders.isNotEmpty()) {
@@ -624,7 +735,10 @@ private fun OrderReceiptCard(
                     )
                 }
                 Row {
-                    IconButton(onClick = onDownloadPdf) {
+                    IconButton(
+                        onClick = onDownloadPdf,
+                        modifier = Modifier.testTag("order_pdf_${order.id}")
+                    ) {
                         Icon(
                             imageVector = Icons.Filled.PictureAsPdf,
                             contentDescription = if (language == AppLanguage.AR) "تصدير فاتورة PDF" else "Export PDF Invoice",
