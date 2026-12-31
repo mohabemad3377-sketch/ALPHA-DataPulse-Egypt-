@@ -1,0 +1,20 @@
+{
+  "name": "alpha-datapulse-egypt-portal",
+  "version": "1.0.0",
+  "description": "ALPHA DATAPULSE EGYPT HOSTING - Web Portal",
+  "scripts": {
+    "build": "echo 'Static site - no build needed'",
+    "dev": "npx serve app/src/main/assets/portal",
+    "lint": "echo 'No linter configured'"
+  },
+  "dependencies": {
+    "@vercel/speed-insights": "^1.0.12"
+  },
+  "keywords": [
+    "hosting",
+    "datapulse",
+    "portal"
+  ],
+  "author": "AboYoussefJokerEgypt 7.7",
+  "license": "UNLICENSED"
+}
