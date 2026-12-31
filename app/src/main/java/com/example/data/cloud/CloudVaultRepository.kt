@@ -41,6 +41,17 @@ enum class OperationType(val value: String) {
     WRITE("write"),
 }
 
+private fun maskEmailForLog(raw: String?): String {
+    val clean = raw?.trim().orEmpty()
+    if (clean.isBlank()) return ""
+    val atIdx = clean.indexOf('@')
+    return if (atIdx > 1) {
+        "${clean.first()}***${clean.substring(atIdx)}"
+    } else {
+        "***"
+    }
+}
+
 fun handleFirestoreError(exception: Throwable, operationType: OperationType, path: String?): String {
     val causes = generateSequence(exception) { it.cause }
     val rootError = causes.firstOrNull { it is FirebaseFirestoreException }
@@ -51,13 +62,13 @@ fun handleFirestoreError(exception: Throwable, operationType: OperationType, pat
     val providerInfoList = currentUser?.providerData?.map { provider ->
         JSONObject().apply {
             put("providerId", provider.providerId)
-            put("email", provider.email)
+            put("email", maskEmailForLog(provider.email))
         }
     } ?: emptyList()
 
     val authInfoJson = JSONObject().apply {
         put("userId", currentUser?.uid)
-        put("email", currentUser?.email)
+        put("email", maskEmailForLog(currentUser?.email))
         put("emailVerified", currentUser?.isEmailVerified)
         put("tenantId", currentUser?.tenantId)
         put("providerInfo", JSONArray(providerInfoList))
@@ -198,6 +209,8 @@ class CloudVaultRepository(
         return auth.currentUser?.uid
             ?: throw IllegalStateException("User must be signed in with Google before accessing Firestore.")
     }
+
+    private val activitySeq = java.util.concurrent.atomic.AtomicInteger(0)
 
     private fun sanitizeDocId(raw: String): String {
         val cleaned = raw.replace(Regex("[^a-zA-Z0-9_\\-]"), "_").take(100)
@@ -444,7 +457,8 @@ class CloudVaultRepository(
         cairoTime: String,
         utcTime: String
     ): Result<Unit> {
-        val docId = sanitizeDocId("act_${System.currentTimeMillis()}_${actionType}")
+        val seq = activitySeq.incrementAndGet() and 0xFFFF
+        val docId = sanitizeDocId("act_${System.currentTimeMillis()}_${seq}_${actionType}")
         val docPath = "users/$userId/activities/$docId"
         return try {
             val uid = requireUserId()
@@ -536,7 +550,7 @@ class CloudVaultRepository(
                     put("userId", uid)
                     put("applicationCode", member.applicationCode.take(40).ifBlank { "MEM-EG-000" })
                     put("fullName", member.fullName.take(120).ifBlank { "Alpha Member" })
-                    put("nationalIdNumber", member.nationalIdNumber.take(40).ifBlank { "00000000000000" })
+                    put("nationalIdNumber", CryptoTimestampEngine.maskNationalId(member.nationalIdNumber).take(40))
                     put("email", member.email.take(160).ifBlank { "member@alphadatapulse.eg" })
                     put("phone", member.phone.take(40).ifBlank { "+201000000000" })
                     put("organizationOrRole", member.organizationOrRole.take(120).ifBlank { "Member" })

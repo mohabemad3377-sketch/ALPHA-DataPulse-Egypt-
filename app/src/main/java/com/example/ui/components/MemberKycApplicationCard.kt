@@ -367,7 +367,7 @@ fun MemberKycApplicationCard(
                             .testTag("approve_member_${member.id}"),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = extended.emeraldAccent,
-                            contentColor = Color.White
+                            contentColor = extended.onEmeraldAccent
                         ),
                         shape = MaterialTheme.shapes.small
                     ) {

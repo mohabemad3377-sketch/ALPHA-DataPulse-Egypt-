@@ -157,7 +157,10 @@ fun HostingPlansScreen(
                 val outStream = context.contentResolver.openOutputStream(uri)
                     ?: throw IllegalStateException("Cannot open output stream")
                 outStream.use { stream ->
-                    stream.write(ReceiptFormatter.buildOrderHtmlReceipt(order).toByteArray(Charsets.UTF_8))
+                    stream.write(
+                        ReceiptFormatter.buildOrderHtmlReceipt(order, redactPii = redactPiiOnExport)
+                            .toByteArray(Charsets.UTF_8)
+                    )
                 }
             }.onSuccess {
                 onShowMessage(
@@ -365,13 +368,15 @@ fun HostingPlansScreen(
                             )
                         },
                         onShare = {
+                            val clientText = if (redactPiiOnExport) PdfInvoiceExporter.maskClientName(order.clientName) else order.clientName
+                            val domainText = if (redactPiiOnExport) PdfInvoiceExporter.maskClientName(order.domainOrProject) else order.domainOrProject
                             val shareText = buildString {
                                 appendLine(BrandConstants.PLATFORM_NAME)
                                 appendLine("Brand & Rights: ${BrandConstants.BRAND_SIGNATURE}")
                                 appendLine("Order Ref: ${order.orderRef}")
                                 appendLine("Plan: ${order.planTitle} (${order.segmentLabel})")
-                                appendLine("Client: ${order.clientName}")
-                                appendLine("Domain/Project: ${order.domainOrProject}")
+                                appendLine("Client: $clientText")
+                                appendLine("Domain/Project: $domainText")
                                 appendLine("Node: ${order.regionCode} | Cycle: ${order.billingCycle} | $${order.totalPriceUsd}")
                                 appendLine("Signing Profile: ${order.signingAlgorithm}")
                                 appendLine("Cairo Time: ${order.cairoTime}")

@@ -67,7 +67,8 @@ fun OperationsMaintenanceWidget(
     onCompactCache: () -> Unit,
     onShowMessage: (String) -> Unit,
     modifier: Modifier = Modifier,
-    onLockSession: (() -> Unit)? = null
+    onLockSession: (() -> Unit)? = null,
+    redactPiiOnExport: Boolean = false
 ) {
     val context = LocalContext.current
 
@@ -77,7 +78,10 @@ fun OperationsMaintenanceWidget(
         val report = diagnosticReport
         if (uri != null && report != null) {
             runCatching {
-                val html = OperationsDiagnosticsEngine.buildMaintenanceReportHtml(report)
+                val html = OperationsDiagnosticsEngine.buildMaintenanceReportHtml(
+                    report = report,
+                    redactPii = redactPiiOnExport
+                )
                 val out = context.contentResolver.openOutputStream(uri)
                     ?: throw IllegalStateException("Cannot open report destination")
                 out.use { it.write(html.toByteArray(Charsets.UTF_8)) }
@@ -133,7 +137,9 @@ fun OperationsMaintenanceWidget(
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = operatorEmail ?: (operatorUid ?: "Authenticated Session"),
+                                text = operatorEmail?.let {
+                                    if (redactPiiOnExport) com.example.domain.PdfInvoiceExporter.maskClientName(it) else it
+                                } ?: (operatorUid ?: "Authenticated Session"),
                                 style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMonoFontFamily),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )

@@ -250,12 +250,46 @@ fun WebPortalScreen(
         )
     }
 
-    LaunchedEffect(operatorName, operatorEmail, operatorUid, activities, webViewRef) {
+    LaunchedEffect(privacySettings, webViewRef) {
         val wv = webViewRef ?: return@LaunchedEffect
+        val cookieMgr = CookieManager.getInstance()
+        cookieMgr.setAcceptThirdPartyCookies(wv, !privacySettings.zeroTrackerMode)
+        if (privacySettings.zeroTrackerMode) {
+            wv.settings.cacheMode = WebSettings.LOAD_NO_CACHE
+            wv.clearCache(true)
+            wv.clearFormData()
+            cookieMgr.removeAllCookies(null)
+            cookieMgr.flush()
+        } else {
+            wv.settings.cacheMode = WebSettings.LOAD_DEFAULT
+        }
+        wv.evaluateJavascript(
+            "if(window.setZeroTrackerState){setZeroTrackerState(${privacySettings.zeroTrackerMode});}",
+            null
+        )
+    }
+
+    LaunchedEffect(operatorName, operatorEmail, operatorUid, activities, privacySettings.redactPiiOnExport, webViewRef) {
+        val wv = webViewRef ?: return@LaunchedEffect
+        val safeName = if (privacySettings.redactPiiOnExport && operatorName.isNotBlank()) {
+            PdfInvoiceExporter.maskClientName(operatorName)
+        } else {
+            operatorName.ifBlank { "Sovereign Operator" }
+        }
+        val safeEmail = if (privacySettings.redactPiiOnExport && !operatorEmail.isNullOrBlank()) {
+            PdfInvoiceExporter.maskClientName(operatorEmail)
+        } else {
+            operatorEmail ?: ""
+        }
+        val safeUid = if (privacySettings.redactPiiOnExport && !operatorUid.isNullOrBlank()) {
+            "${operatorUid.take(6)}***"
+        } else {
+            operatorUid ?: ""
+        }
         val sessionJson = JSONObject().apply {
-            put("name", operatorName.ifBlank { "Sovereign Operator" })
-            put("email", operatorEmail ?: "")
-            put("uid", operatorUid ?: "")
+            put("name", safeName)
+            put("email", safeEmail)
+            put("uid", safeUid)
         }
         val actsJson = JSONArray().apply {
             activities.take(10).forEach { a ->
@@ -432,11 +466,15 @@ fun WebPortalScreen(
                                     )
                                 },
                                 onExportCalculatorPdf = { vCpu, ramGb, nvmeGb, ddos, seal, vatPercent, annual, clientName ->
-                                    val estimate = HostingCatalog.estimateCustomCluster(vCpu, ramGb, nvmeGb, ddos, seal)
+                                    val safeCpu = vCpu.coerceIn(1, 256)
+                                    val safeRam = ramGb.coerceIn(1, 1024)
+                                    val safeNvme = nvmeGb.coerceIn(10, 50_000)
+                                    val safeVat = vatPercent.coerceIn(0.0, 50.0)
+                                    val estimate = HostingCatalog.estimateCustomCluster(safeCpu, safeRam, safeNvme, ddos, seal)
                                     val payload = PdfInvoiceExporter.buildCalculatorInvoicePayload(
                                         estimate = estimate,
-                                        clientName = clientName,
-                                        vatPercent = vatPercent,
+                                        clientName = clientName.take(120),
+                                        vatPercent = safeVat,
                                         annualBilling = annual,
                                         redactPii = privacySettings.redactPiiOnExport
                                     )
@@ -449,13 +487,27 @@ fun WebPortalScreen(
                                     )
                                 },
                                 onSaveApiFromWeb = { token, webhookUrl, secret ->
-                                    onSaveEnterpriseConfig(
-                                        enterpriseConfig.copy(
-                                            apiToken = token,
-                                            webhookUrl = webhookUrl,
-                                            webhookSecret = secret
+                                    val trimmedUrl = webhookUrl.trim()
+                                    if (trimmedUrl.isNotBlank() &&
+                                        privacySettings.strictHttpsOnly &&
+                                        !com.example.data.local.EnterpriseSecurityStore.isValidHttpsWebhook(trimmedUrl)
+                                    ) {
+                                        onShowMessage(
+                                            if (language == AppLanguage.AR) {
+                                                "رابط Webhook يجب أن يبدأ بـ https:// (وضع HTTPS الصارم نشط)"
+                                            } else {
+                                                "Webhook URL must use https:// while Strict HTTPS Only is enabled"
+                                            }
                                         )
-                                    )
+                                    } else {
+                                        onSaveEnterpriseConfig(
+                                            enterpriseConfig.copy(
+                                                apiToken = token.trim(),
+                                                webhookUrl = trimmedUrl,
+                                                webhookSecret = secret.trim()
+                                            )
+                                        )
+                                    }
                                 },
                                 onWebActivityFromWeb = onWebActivityLogged,
                                 onRunMaintenanceFromWeb = onRunMaintenanceFromWeb

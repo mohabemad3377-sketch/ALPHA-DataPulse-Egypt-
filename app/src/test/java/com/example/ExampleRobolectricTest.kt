@@ -1272,4 +1272,89 @@ class ExampleRobolectricTest {
         composeRule.onNodeWithTag("gemini_error_card").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("App Check attestation missing").performScrollTo().assertIsDisplayed()
     }
+
+    @Test
+    fun `portal html asset enforces zero tracker hardening and viewModel blocks insecure http webhooks`() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val html = context.assets.open("portal/index.html").bufferedReader().use { it.readText() }
+        assertTrue(html.contains("setZeroTrackerState"))
+        assertTrue(html.contains("Strict-Transport-Security"))
+        assertTrue(html.contains("Content-Security-Policy"))
+        assertTrue(html.contains("function escapeHtml"))
+        assertFalse(html.contains("AIzaSy"))
+
+        val vm = MainViewModel(context)
+        vm.updatePrivacySettings(PrivacyShieldSettings(strictHttpsOnly = true))
+        vm.saveEnterpriseConfig(
+            EnterpriseApiConfig(
+                apiToken = "adp_live_token_123",
+                webhookUrl = "http://insecure.example.com/hook",
+                webhookSecret = "whsec_123"
+            )
+        )
+        assertEquals("", vm.uiState.value.enterpriseConfig.webhookUrl)
+        assertTrue(vm.uiState.value.verificationBanner?.contains("https://") == true)
+
+        vm.saveEnterpriseConfig(
+            EnterpriseApiConfig(
+                apiToken = "adp_live_token_123",
+                webhookUrl = "https://secure.alphadatapulse.eg/hook",
+                webhookSecret = "whsec_123"
+            )
+        )
+        assertEquals("https://secure.alphadatapulse.eg/hook", vm.uiState.value.enterpriseConfig.webhookUrl)
+    }
+
+    @Test
+    fun `ui cuj - operations maintenance widget redacts operator email when pii redaction enabled`() {
+        composeRule.setContent {
+            AlphaDataPulseTheme(darkTheme = false, accentTheme = VipAccentTheme.EMERALD) {
+                Column(modifier = androidx.compose.ui.Modifier.verticalScroll(rememberScrollState())) {
+                    OperationsMaintenanceWidget(
+                        language = AppLanguage.EN,
+                        operatorName = "Youssef Admin",
+                        operatorEmail = "private.admin@alphadatapulse.eg",
+                        operatorUid = "uid_alpha_77",
+                        isCloudSyncing = false,
+                        diagnosticReport = null,
+                        activities = emptyList(),
+                        onSyncToCloud = {},
+                        onSignOut = {},
+                        onRunMaintenanceCheck = {},
+                        onCompactCache = {},
+                        onShowMessage = {},
+                        redactPiiOnExport = true
+                    )
+                }
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("operator_session_card").assertIsDisplayed()
+        composeRule.onNodeWithText("p***g [PII Redacted]").assertIsDisplayed()
+    }
+
+    @Test
+    fun `ui cuj - auth screen renders google sign-in and toggles ar en cleanly`() {
+        val now = CryptoTimestampEngine.captureNow(1766757600000L)
+        var currentLang by mutableStateOf(AppLanguage.AR)
+
+        composeRule.setContent {
+            AlphaDataPulseTheme(darkTheme = true, accentTheme = VipAccentTheme.CYAN) {
+                AuthScreen(
+                    language = currentLang,
+                    liveTime = now,
+                    onToggleLanguage = {
+                        currentLang = if (currentLang == AppLanguage.AR) AppLanguage.EN else AppLanguage.AR
+                    },
+                    onAuthSuccess = {},
+                    enableAutoSignInCheck = false
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("google_sign_in_button").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("auth_language_toggle").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        assertEquals(AppLanguage.EN, currentLang)
+    }
 }

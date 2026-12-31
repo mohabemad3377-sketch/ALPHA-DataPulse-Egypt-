@@ -119,12 +119,13 @@ object PdfInvoiceExporter {
         vatPercent: Double = 14.0,
         redactPii: Boolean = false
     ): TaxInvoicePayload {
+        val domainSummary = if (redactPii) maskClientName(order.domainOrProject) else order.domainOrProject
         return TaxInvoicePayload(
             invoiceNumber = "INV-${order.orderRef}",
             clientName = if (redactPii) maskClientName(order.clientName) else order.clientName,
             organizationTaxId = DEFAULT_TAX_REGISTRY_ID,
             lineTitle = "${order.planTitle} (${order.segmentLabel})",
-            specSummary = "Project/Domain: ${order.domainOrProject} | Node: ${order.regionCode}",
+            specSummary = "Project/Domain: $domainSummary | Node: ${order.regionCode}",
             billingCycle = order.billingCycle,
             subtotalUsd = order.totalPriceUsd.toDouble(),
             vatPercent = vatPercent,
@@ -606,8 +607,15 @@ object PdfInvoiceExporter {
         }
     }
 
-    fun renderMemberKycPdf(member: MemberApplicationEntity): ByteArray {
+    fun renderMemberKycPdf(
+        member: MemberApplicationEntity,
+        redactPii: Boolean = false
+    ): ByteArray {
         val maskedId = CryptoTimestampEngine.maskNationalId(member.nationalIdNumber)
+        val displayName = if (redactPii) maskClientName(member.fullName) else member.fullName
+        val displayOrg = if (redactPii) maskClientName(member.organizationOrRole) else member.organizationOrRole
+        val displayEmail = if (redactPii) maskClientName(member.email) else member.email
+        val displayPhone = if (redactPii) CryptoTimestampEngine.maskNationalId(member.phone) else member.phone
         val status = MemberApprovalStatus.fromId(member.approvalStatus)
         return try {
             val pdf = PdfDocument()
@@ -634,15 +642,15 @@ object PdfInvoiceExporter {
             canvas.drawText("APPLICANT LEGAL NAME", 36f, y, labelPaint)
             canvas.drawText("NATIONAL ID (MASKED PII)", 320f, y, labelPaint)
             y += 16f
-            canvas.drawText(member.fullName.take(40), 36f, y, boldValuePaint)
+            canvas.drawText(displayName.take(40), 36f, y, boldValuePaint)
             canvas.drawText(maskedId, 320f, y, boldValuePaint)
 
             y += 26f
             canvas.drawText("ORGANIZATION & TIER", 36f, y, labelPaint)
             canvas.drawText("CONTACT", 320f, y, labelPaint)
             y += 16f
-            canvas.drawText("${member.organizationOrRole} • ${member.requestedTier}".take(42), 36f, y, valuePaint)
-            canvas.drawText("${member.email} | ${member.phone}".take(38), 320f, y, valuePaint)
+            canvas.drawText("$displayOrg • ${member.requestedTier}".take(42), 36f, y, valuePaint)
+            canvas.drawText("$displayEmail | $displayPhone".take(38), 320f, y, valuePaint)
 
             y += 26f
             canvas.drawText("FRONT ID PHOTO SHA-256", 36f, y, labelPaint)
@@ -688,8 +696,8 @@ object PdfInvoiceExporter {
                         BrandConstants.PLATFORM_NAME,
                         "OFFICIAL MEMBER KYC & APPROVAL CERTIFICATE",
                         "Application: ${member.applicationCode} | Status: ${status.labelEn}",
-                        "Applicant: ${member.fullName} | National ID: $maskedId",
-                        "Tier: ${member.requestedTier} | Org: ${member.organizationOrRole}",
+                        "Applicant: $displayName | National ID: $maskedId",
+                        "Tier: ${member.requestedTier} | Org: $displayOrg",
                         "Front ID SHA-256: ${member.frontIdPhotoSha256}",
                         "Back ID SHA-256: ${member.backIdPhotoSha256}",
                         "Signer: ${member.reviewerSignature.ifBlank { BrandConstants.BRAND_SIGNATURE }} | Cairo: ${member.reviewedAtCairo.ifBlank { member.cairoTime }}",

@@ -47,7 +47,8 @@ object OperationsDiagnosticsEngine {
         isAuthenticated: Boolean,
         authenticatedEmail: String?,
         databaseIdConfigured: Boolean,
-        memberCount: Int = 0
+        memberCount: Int = 0,
+        redactPii: Boolean = false
     ): MaintenanceDiagnosticReport {
         val now = CryptoTimestampEngine.captureNow()
 
@@ -65,12 +66,13 @@ object OperationsDiagnosticsEngine {
         val onlineCount = telemetryList.count { it.isOnline }
         val avgRtt = telemetryList.mapNotNull { it.currentLatencyMs }.takeIf { it.isNotEmpty() }?.average()?.toInt()
 
-        // 3. Security & Privacy posture
+        // 3. Security & Privacy posture (all 5 shields incl. biometric lock)
         val privacyScore = listOf(
             privacySettings.screenCaptureLock,
             privacySettings.zeroTrackerMode,
             privacySettings.strictHttpsOnly,
-            privacySettings.redactPiiOnExport
+            privacySettings.redactPiiOnExport,
+            privacySettings.biometricSessionLock
         ).count { it }
 
         // 4. Webhook config health
@@ -102,7 +104,18 @@ object OperationsDiagnosticsEngine {
                 id = "cloud_auth",
                 title = BiText("جلسة تسجيل الدخول ومزامنة Firestore", "Google Sign-In & Firestore Sync"),
                 status = if (isAuthenticated && databaseIdConfigured) DiagnosticStatus.PASS else DiagnosticStatus.WARN,
-                metric = if (isAuthenticated) (authenticatedEmail ?: "UID Active") else "Guest Mode",
+                metric = if (isAuthenticated) {
+                    val rawMail = authenticatedEmail
+                    if (rawMail.isNullOrBlank()) {
+                        "UID Active"
+                    } else if (redactPii) {
+                        PdfInvoiceExporter.maskClientName(rawMail)
+                    } else {
+                        rawMail
+                    }
+                } else {
+                    "Guest Mode"
+                },
                 detail = BiText(
                     if (isAuthenticated) "المصادقة السحابية نشطة ومرتبطة بقاعدة البيانات المعزولة." else "سجّل الدخول لتفعيل المزامنة السحابية عبر الأجهزة.",
                     if (isAuthenticated) "Google Identity active and bound to isolated Firestore DB." else "Sign in with Google to activate multi-device Firestore sync."
@@ -122,7 +135,7 @@ object OperationsDiagnosticsEngine {
                 id = "web_bridge_privacy",
                 title = BiText("جسر الويب المتكامل ودرع الخصوصية A+", "Integrated Web Bridge & Privacy A+"),
                 status = if (privacyScore >= 3 && webhookOk) DiagnosticStatus.PASS else DiagnosticStatus.WARN,
-                metric = "$privacyScore/4 Shields",
+                metric = "$privacyScore/5 Shields",
                 detail = BiText(
                     "سياسة CSP صارمة مع تعطيل التتبع ومزامنة ثنائية الاتجاه مع الويب.",
                     "Strict CSP, Zero-Tracker shield & bi-directional AlphaBridge active."
@@ -157,18 +170,26 @@ object OperationsDiagnosticsEngine {
         .replace("\"", "&quot;")
         .replace("'", "&#39;")
 
-    fun buildMaintenanceReportHtml(report: MaintenanceDiagnosticReport): String {
+    fun buildMaintenanceReportHtml(
+        report: MaintenanceDiagnosticReport,
+        redactPii: Boolean = false
+    ): String {
         val rows = report.checks.joinToString("\n") { chk ->
             val color = when (chk.status) {
                 DiagnosticStatus.PASS -> "#10B981"
                 DiagnosticStatus.WARN -> "#F5B942"
                 DiagnosticStatus.FAIL -> "#F43F5E"
             }
+            val safeMetric = if (redactPii && chk.id == "cloud_auth" && chk.metric.contains("@") && !chk.metric.contains("[PII Redacted]")) {
+                PdfInvoiceExporter.maskClientName(chk.metric)
+            } else {
+                chk.metric
+            }
             """
             <tr>
               <td>${escapeHtml(chk.title.en)}</td>
               <td style="color:$color;font-weight:700;">${chk.status.name}</td>
-              <td style="font-family:monospace;">${escapeHtml(chk.metric)}</td>
+              <td style="font-family:monospace;">${escapeHtml(safeMetric)}</td>
               <td>${escapeHtml(chk.detail.en)}</td>
             </tr>
             """.trimIndent()

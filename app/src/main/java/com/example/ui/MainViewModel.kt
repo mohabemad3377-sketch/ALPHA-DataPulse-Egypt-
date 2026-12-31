@@ -657,7 +657,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             isAuthenticated = !state.cloudUid.isNullOrBlank(),
             authenticatedEmail = state.cloudEmail,
             databaseIdConfigured = dbIdConfigured,
-            memberCount = memberApplications.value.size
+            memberCount = memberApplications.value.size,
+            redactPii = state.privacySettings.redactPiiOnExport
         )
         _uiState.update {
             it.copy(
@@ -814,8 +815,31 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun saveEnterpriseConfig(config: EnterpriseApiConfig, surface: String = "APP") {
-        securityStore.saveConfig(config)
-        val lang = _uiState.value.language
+        val stateSnapshot = _uiState.value
+        val trimmedUrl = config.webhookUrl.trim()
+        if (trimmedUrl.isNotBlank() &&
+            stateSnapshot.privacySettings.strictHttpsOnly &&
+            !EnterpriseSecurityStore.isValidHttpsWebhook(trimmedUrl)
+        ) {
+            val lang = stateSnapshot.language
+            _uiState.update {
+                it.copy(
+                    verificationBanner = if (lang == AppLanguage.AR) {
+                        "تم رفض الرابط: يتطلب وضع HTTPS الصارم رابط https:// صالح"
+                    } else {
+                        "Rejected URL: Strict HTTPS Only requires a valid https:// endpoint"
+                    }
+                )
+            }
+            return
+        }
+        val cleanConfig = config.copy(
+            apiToken = config.apiToken.trim(),
+            webhookUrl = trimmedUrl,
+            webhookSecret = config.webhookSecret.trim()
+        )
+        securityStore.saveConfig(cleanConfig)
+        val lang = stateSnapshot.language
         val msg = if (lang == AppLanguage.AR) {
             "تم حفظ إعدادات API و Webhook بتشفير AES-GCM"
         } else {
@@ -823,14 +847,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
         _uiState.update {
             it.copy(
-                enterpriseConfig = config,
+                enterpriseConfig = cleanConfig,
                 verificationBanner = msg
             )
         }
         logActivity(
             actionType = "API_CONFIG",
             title = "Enterprise API & Webhook Updated",
-            detail = config.webhookUrl.ifBlank { "Token rotated in AES-256 vault" },
+            detail = cleanConfig.webhookUrl.ifBlank { "Token rotated in AES-256 vault" },
             surface = surface,
             status = "OK"
         )

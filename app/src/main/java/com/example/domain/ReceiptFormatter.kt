@@ -12,9 +12,13 @@ object ReceiptFormatter {
             .replace(">", "&gt;")
             .replace("\"", "&quot;")
 
-    fun buildCertificateHtmlReceipt(cert: TimestampCertificateEntity): String {
+    fun buildCertificateHtmlReceipt(
+        cert: TimestampCertificateEntity,
+        redactPii: Boolean = false
+    ): String {
         val title = escapeHtml(cert.projectTitle)
-        val owner = escapeHtml(cert.ownerName)
+        val rawOwner = if (redactPii) PdfInvoiceExporter.maskClientName(cert.ownerName) else cert.ownerName
+        val owner = escapeHtml(rawOwner)
         val category = escapeHtml(cert.category)
         val url = escapeHtml(cert.resourceUrl.ifBlank { BrandConstants.OFFICIAL_PORTAL_URL })
         val notes = escapeHtml(cert.notes.ifBlank { "Official tamper-proof documentation & copyright record." })
@@ -178,8 +182,13 @@ object ReceiptFormatter {
         """.trimIndent()
     }
 
-    fun buildOrderHtmlReceipt(order: HostingOrderEntity): String {
+    fun buildOrderHtmlReceipt(
+        order: HostingOrderEntity,
+        redactPii: Boolean = false
+    ): String {
         val ref = escapeHtml(order.orderRef)
+        val clientDisplay = escapeHtml(if (redactPii) PdfInvoiceExporter.maskClientName(order.clientName) else order.clientName)
+        val domainDisplay = escapeHtml(if (redactPii) PdfInvoiceExporter.maskClientName(order.domainOrProject) else order.domainOrProject)
         return """
 <!DOCTYPE html>
 <html lang="en">
@@ -203,8 +212,8 @@ object ReceiptFormatter {
       <div class="brand">Verified Branding: ${BrandConstants.BRAND_SIGNATURE}</div>
     </div>
     <div class="row"><span>Plan</span><strong>${escapeHtml(order.planTitle)} (${escapeHtml(order.segmentLabel)})</strong></div>
-    <div class="row"><span>Client / Organization</span><strong>${escapeHtml(order.clientName)}</strong></div>
-    <div class="row"><span>Domain / Project</span><strong>${escapeHtml(order.domainOrProject)}</strong></div>
+    <div class="row"><span>Client / Organization</span><strong>$clientDisplay</strong></div>
+    <div class="row"><span>Domain / Project</span><strong>$domainDisplay</strong></div>
     <div class="row"><span>Edge Node</span><strong>${escapeHtml(order.regionCode)}</strong></div>
     <div class="row"><span>Billing &amp; Total</span><strong>${escapeHtml(order.billingCycle)} — $${order.totalPriceUsd} USD</strong></div>
     <div class="row"><span>Signing Profile</span><strong>${escapeHtml(order.signingAlgorithm)}</strong></div>
@@ -220,7 +229,10 @@ object ReceiptFormatter {
         """.trimIndent()
     }
 
-    fun buildMemberMembershipHtmlReceipt(member: MemberApplicationEntity): String {
+    fun buildMemberMembershipHtmlReceipt(
+        member: MemberApplicationEntity,
+        redactPii: Boolean = false
+    ): String {
         val code = escapeHtml(member.applicationCode)
         val statusColor = when (member.approvalStatus) {
             "APPROVED" -> "#10B981"
@@ -229,6 +241,10 @@ object ReceiptFormatter {
             else -> "#F5B942"
         }
         val maskedNid = escapeHtml(CryptoTimestampEngine.maskNationalId(member.nationalIdNumber))
+        val nameDisplay = escapeHtml(if (redactPii) PdfInvoiceExporter.maskClientName(member.fullName) else member.fullName)
+        val emailDisplay = escapeHtml(if (redactPii) PdfInvoiceExporter.maskClientName(member.email) else member.email)
+        val phoneDisplay = escapeHtml(if (redactPii) CryptoTimestampEngine.maskNationalId(member.phone) else member.phone)
+        val orgDisplay = escapeHtml(if (redactPii) PdfInvoiceExporter.maskClientName(member.organizationOrRole) else member.organizationOrRole)
         val reviewerSig = escapeHtml(member.reviewerSignature.ifBlank { BrandConstants.BRAND_SIGNATURE })
         val reviewNote = escapeHtml(member.reviewerNote.ifBlank { "Verified by Developer Operations Board" })
         val reviewCairo = escapeHtml(member.reviewedAtCairo.ifBlank { member.cairoTime })
@@ -258,10 +274,10 @@ object ReceiptFormatter {
       </div>
       <span class="badge">${escapeHtml(member.approvalStatus)}</span>
     </div>
-    <div class="row"><span>Applicant Name</span><strong>${escapeHtml(member.fullName)}</strong></div>
+    <div class="row"><span>Applicant Name</span><strong>$nameDisplay</strong></div>
     <div class="row"><span>National ID (Masked)</span><strong>$maskedNid</strong></div>
-    <div class="row"><span>Email / Phone</span><strong>${escapeHtml(member.email)} • ${escapeHtml(member.phone)}</strong></div>
-    <div class="row"><span>Organization / Role</span><strong>${escapeHtml(member.organizationOrRole)}</strong></div>
+    <div class="row"><span>Email / Phone</span><strong>$emailDisplay • $phoneDisplay</strong></div>
+    <div class="row"><span>Organization / Role</span><strong>$orgDisplay</strong></div>
     <div class="row"><span>Requested Tier</span><strong>${escapeHtml(member.requestedTier)}</strong></div>
     <div class="row"><span>Submitted Cairo (EET)</span><strong>${escapeHtml(member.cairoTime)}</strong></div>
     <div class="row"><span>Submitted UTC</span><strong>${escapeHtml(member.utcTime)} (Epoch: ${member.epochMillis})</strong></div>

@@ -776,4 +776,125 @@ class ExampleUnitTest {
             SovereignGeminiCopilotEngine.isTransientServerMessage("HTTP 400 Invalid thinking level")
         )
     }
+
+    @Test
+    fun `pii redaction masks sensitive fields across html receipts order pdfs member kyc pdfs and diagnostics`() {
+        val snapshot = CryptoTimestampEngine.captureNow(1766757600000L)
+        val cert = TimestampCertificateEntity(
+            id = 11,
+            certificateCode = "ADP-EG-11011",
+            projectTitle = "Confidential Audit Portal",
+            ownerName = "Youssef El-Masry",
+            category = "Enterprise Portal",
+            resourceUrl = BrandConstants.OFFICIAL_PORTAL_URL,
+            notes = "Signed asset",
+            cairoTime = "${snapshot.cairoDate} ${snapshot.cairoTime}",
+            utcTime = snapshot.utcIso,
+            epochMillis = snapshot.epochMillis,
+            sha256Hash = "abcd1234".repeat(8),
+            brandSignature = BrandConstants.BRAND_SIGNATURE,
+            platformName = BrandConstants.PLATFORM_NAME,
+            signingAlgorithm = SigningAlgorithm.HYBRID_PQC_WOTS.id,
+            pqcPublicKey = "a".repeat(128),
+            pqcSignature = "b".repeat(2144)
+        )
+        val redactedCertHtml = ReceiptFormatter.buildCertificateHtmlReceipt(cert, redactPii = true)
+        assertFalse(redactedCertHtml.contains("Youssef El-Masry"))
+        assertTrue(redactedCertHtml.contains("[PII Redacted]"))
+
+        val order = HostingOrderEntity(
+            id = 12,
+            orderRef = "ORD-EG-99012",
+            planId = "ent-sovereign",
+            planTitle = "Sovereign Cloud",
+            segmentLabel = "Enterprise",
+            clientName = "Nile FinTech Holding",
+            domainOrProject = "secret-vault.nilefintech.eg",
+            regionCode = "EG-CAI-01",
+            billingCycle = "Annual",
+            totalPriceUsd = 2990,
+            cairoTime = "${snapshot.cairoDate} ${snapshot.cairoTime}",
+            utcTime = snapshot.utcIso,
+            epochMillis = snapshot.epochMillis,
+            sha256Seal = "deadbeef".repeat(8),
+            signingAlgorithm = SigningAlgorithm.HYBRID_PQC_WOTS.id,
+            pqcSeal = "c".repeat(128)
+        )
+        val redactedOrderHtml = ReceiptFormatter.buildOrderHtmlReceipt(order, redactPii = true)
+        assertFalse(redactedOrderHtml.contains("Nile FinTech Holding"))
+        assertFalse(redactedOrderHtml.contains("secret-vault.nilefintech.eg"))
+        assertTrue(redactedOrderHtml.contains("[PII Redacted]"))
+
+        val orderPayload = PdfInvoiceExporter.buildOrderInvoicePayload(order, vatPercent = 14.0, redactPii = true)
+        assertFalse(orderPayload.clientName.contains("Nile FinTech Holding"))
+        assertFalse(orderPayload.specSummary.contains("secret-vault.nilefintech.eg"))
+        assertTrue(orderPayload.specSummary.contains("[PII Redacted]"))
+
+        val member = MemberApplicationEntity(
+            id = 13,
+            applicationCode = "MEM-EG-13013",
+            fullName = "Mariam Hassan Ali",
+            nationalIdNumber = "29705051234567",
+            email = "mariam.hassan@alphadatapulse.eg",
+            phone = "+201099887766",
+            organizationOrRole = "Delta Bank Security",
+            requestedTier = "Enterprise Flagship",
+            frontIdPhotoPath = "/tmp/front.jpg",
+            frontIdPhotoSha256 = "f".repeat(64),
+            backIdPhotoPath = "/tmp/back.jpg",
+            backIdPhotoSha256 = "e".repeat(64),
+            idMediaSha256 = "9".repeat(64),
+            approvalStatus = MemberApprovalStatus.APPROVED.id,
+            reviewerSignature = BrandConstants.BRAND_SIGNATURE,
+            reviewedAtCairo = "${snapshot.cairoDate} ${snapshot.cairoTime}",
+            cairoTime = "${snapshot.cairoDate} ${snapshot.cairoTime}",
+            utcTime = snapshot.utcIso,
+            epochMillis = snapshot.epochMillis,
+            sha256Seal = "a".repeat(64),
+            signingAlgorithm = SigningAlgorithm.HYBRID_PQC_WOTS.id,
+            pqcPublicKey = "b".repeat(128),
+            pqcSignature = "c".repeat(2144)
+        )
+        val redactedMemberHtml = ReceiptFormatter.buildMemberMembershipHtmlReceipt(member, redactPii = true)
+        assertFalse(redactedMemberHtml.contains("Mariam Hassan Ali"))
+        assertFalse(redactedMemberHtml.contains("mariam.hassan@alphadatapulse.eg"))
+        assertFalse(redactedMemberHtml.contains("+201099887766"))
+        assertFalse(redactedMemberHtml.contains("Delta Bank Security"))
+        assertFalse(redactedMemberHtml.contains("29705051234567"))
+        assertTrue(redactedMemberHtml.contains("297********567"))
+
+        val redactedMemberPdf = PdfInvoiceExporter.renderMemberKycPdf(member, redactPii = true).toString(Charsets.US_ASCII)
+        assertTrue(redactedMemberPdf.startsWith("%PDF-1.4"))
+        assertFalse(redactedMemberPdf.contains("Mariam Hassan Ali"))
+        assertFalse(redactedMemberPdf.contains("Delta Bank Security"))
+        assertTrue(redactedMemberPdf.contains("[PII Redacted]"))
+
+        val fullShieldPrivacy = PrivacyShieldSettings(
+            screenCaptureLock = true,
+            zeroTrackerMode = true,
+            strictHttpsOnly = true,
+            redactPiiOnExport = true,
+            biometricSessionLock = true
+        )
+        val telemetry = EdgeTelemetryService.initialTelemetry().map {
+            it.copy(currentLatencyMs = 18, isOnline = true)
+        }
+        val diagReport = OperationsDiagnosticsEngine.runComprehensiveCheck(
+            certificateCount = 2,
+            orderCount = 1,
+            telemetryList = telemetry,
+            enterpriseConfig = com.example.data.local.EnterpriseApiConfig(webhookUrl = "https://api.alphadatapulse.eg/hook"),
+            privacySettings = fullShieldPrivacy,
+            isAuthenticated = true,
+            authenticatedEmail = "secret.operator@alphadatapulse.eg",
+            databaseIdConfigured = true,
+            memberCount = 1,
+            redactPii = true
+        )
+        val privacyCheck = diagReport.checks.first { it.id == "web_bridge_privacy" }
+        assertEquals("5/5 Shields", privacyCheck.metric)
+        val diagHtml = OperationsDiagnosticsEngine.buildMaintenanceReportHtml(diagReport, redactPii = true)
+        assertFalse(diagHtml.contains("secret.operator@alphadatapulse.eg"))
+        assertTrue(diagHtml.contains("[PII Redacted]"))
+    }
 }

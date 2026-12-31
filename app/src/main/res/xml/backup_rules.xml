@@ -6,8 +6,9 @@
    See https://developer.android.com/about/versions/12/backup-restore
 -->
 <full-backup-content>
-    <!--
-   <include domain="sharedpref" path="."/>
-   <exclude domain="sharedpref" path="device.xml"/>
--->
+    <exclude domain="sharedpref" path="alpha_enterprise_vault.xml"/>
+    <exclude domain="database" path="alpha_vault_db"/>
+    <exclude domain="database" path="alpha_vault_db-wal"/>
+    <exclude domain="database" path="alpha_vault_db-shm"/>
+    <exclude domain="file" path="kyc_ids"/>
 </full-backup-content>

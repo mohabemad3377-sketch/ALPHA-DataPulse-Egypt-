@@ -184,7 +184,10 @@ fun DocumentationVaultScreen(
         val cert = pendingDownloadCert
         if (uri != null && cert != null) {
             runCatching {
-                val receiptHtml = ReceiptFormatter.buildCertificateHtmlReceipt(cert)
+                val receiptHtml = ReceiptFormatter.buildCertificateHtmlReceipt(
+                    cert = cert,
+                    redactPii = privacySettings.redactPiiOnExport
+                )
                 val outStream = context.contentResolver.openOutputStream(uri)
                     ?: throw IllegalStateException("Cannot open target document stream")
                 outStream.use { stream ->
@@ -238,7 +241,10 @@ fun DocumentationVaultScreen(
         val member = pendingPdfMember
         if (uri != null && member != null) {
             runCatching {
-                val pdfBytes = PdfInvoiceExporter.renderMemberKycPdf(member)
+                val pdfBytes = PdfInvoiceExporter.renderMemberKycPdf(
+                    member = member,
+                    redactPii = privacySettings.redactPiiOnExport
+                )
                 val outStream = context.contentResolver.openOutputStream(uri)
                     ?: throw IllegalStateException("Cannot open target PDF stream")
                 outStream.use { it.write(pdfBytes) }
@@ -263,7 +269,10 @@ fun DocumentationVaultScreen(
         val member = pendingDownloadMember
         if (uri != null && member != null) {
             runCatching {
-                val receiptHtml = ReceiptFormatter.buildMemberMembershipHtmlReceipt(member)
+                val receiptHtml = ReceiptFormatter.buildMemberMembershipHtmlReceipt(
+                    member = member,
+                    redactPii = privacySettings.redactPiiOnExport
+                )
                 val outStream = context.contentResolver.openOutputStream(uri)
                     ?: throw IllegalStateException("Cannot open target document stream")
                 outStream.use { stream ->
@@ -570,13 +579,18 @@ fun DocumentationVaultScreen(
                         )
                     },
                     onShare = {
+                        val ownerDisplay = if (privacySettings.redactPiiOnExport) {
+                            PdfInvoiceExporter.maskClientName(cert.ownerName)
+                        } else {
+                            cert.ownerName
+                        }
                         val body = buildString {
                             appendLine("=== ${cert.platformName} ===")
                             appendLine("Verified Branding: ${cert.brandSignature}")
                             appendLine("Certificate Code: ${cert.certificateCode}")
                             appendLine("Signing Profile: ${cert.signingAlgorithm}")
                             appendLine("Project / Document: ${cert.projectTitle}")
-                            appendLine("Rights Holder: ${cert.ownerName}")
+                            appendLine("Rights Holder: $ownerDisplay")
                             appendLine("Category: ${cert.category}")
                             appendLine("URL: ${cert.resourceUrl}")
                             appendLine("Cairo Timestamp (EET): ${cert.cairoTime}")
@@ -660,7 +674,8 @@ fun DocumentationVaultScreen(
                         onRunMaintenanceCheck = onRunMaintenanceCheck,
                         onCompactCache = onCompactCache,
                         onShowMessage = onShowMessage,
-                        onLockSession = onLockSession
+                        onLockSession = onLockSession,
+                        redactPiiOnExport = privacySettings.redactPiiOnExport
                     )
                 }
 
