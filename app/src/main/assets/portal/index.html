@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="referrer" content="no-referrer" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src https://dns.google https://cloudflare-dns.com https://rdap.org; object-src 'none'; base-uri 'self'; upgrade-insecure-requests;" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://va.vercel-scripts.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src https://dns.google https://cloudflare-dns.com https://rdap.org https://vitals.vercel-insights.com; object-src 'none'; base-uri 'self'; upgrade-insecure-requests;" />
   <title>ALPHA DATAPULSE EGYPT HOSTING | AboYoussefJokerEgypt 7.7</title>
   <style>
     :root {
@@ -1744,5 +1744,10 @@
     renderPlans();
     recalcHost();
   </script>
+  <!-- Vercel Speed Insights -->
+  <script>
+    window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };
+  </script>
+  <script defer src="/_vercel/speed-insights/script.js"></script>
 </body>
 </html>
